@@ -1,6 +1,6 @@
 // Data layer. LIVE = saved in your GitHub repo (everyone sees it).
 // DEMO = no repo configured yet → saved in this browser only, for trying the admin panel.
-import CONFIG from './config.js?v=202612101930';
+import CONFIG from './config.js?v=202612101935';
 
 export const LIVE = !!(CONFIG.owner && CONFIG.repo);
 const DEMO_KEY = 'ezwa_demo_data';

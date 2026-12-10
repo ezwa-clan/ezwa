@@ -1,5 +1,5 @@
 // Page rendering + member features (no sound, no heavy libs)
-import { img, getData } from './store.js?v=202612101930';
+import { img, getData } from './store.js?v=202612101935';
 
 export const $ = (s, r = document) => r.querySelector(s);
 export const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -29,16 +29,19 @@ export const isAuthed = () => localStorage.getItem(AUTH_KEY) === PASS_HASH;
 export const markAuthed = () => localStorage.setItem(AUTH_KEY, PASS_HASH);
 export function logoutMember() { localStorage.removeItem(AUTH_KEY); localStorage.removeItem('ezwa_me'); }
 
+// الحسابات: فهد وفيصل وعمر فقط. أي عضو ثاني اسمه في القائمة بس، ويدخل كضيف.
+export const LOGIN_IDS = ['fahad', 'faisal', 'omar'];
 export const me = () => {
   const id = localStorage.getItem('ezwa_me') || '';
-  return id && id !== 'guest' && !isAuthed() ? '' : id;
+  if (id === 'guest') return id;
+  return id && LOGIN_IDS.includes(id) && isAuthed() ? id : '';
 };
 export const meMember = () => getData().members.find(m => m.id === me());
 
 export function askWho(force = false) {
   if (!force && me()) return;
   const box = $('#whoami');
-  $('#whoGrid').innerHTML = sortMembers(getData().members).map(m => `
+  $('#whoGrid').innerHTML = sortMembers(getData().members).filter(m => LOGIN_IDS.includes(m.id)).map(m => `
     <button class="who__opt" data-id="${esc(m.id)}">
       ${m.photo ? `<img src="${esc(img(m.photo))}" alt="">` : `<span class="who__ph">${esc(first(m.name)[0])}</span>`}
       <span>${esc(first(m.name))}</span>

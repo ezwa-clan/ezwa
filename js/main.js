@@ -1,8 +1,8 @@
-import * as store from './store.js?v=202612101930';
-import * as A from './app.js?v=202612101930';
-import { openAdmin } from './admin.js?v=202612101930';
-import CONFIG from './config.js?v=202612101930';
-import { initDaily, dayOf } from './daily.js?v=202612101930';
+import * as store from './store.js?v=202612101935';
+import * as A from './app.js?v=202612101935';
+import { openAdmin } from './admin.js?v=202612101935';
+import CONFIG from './config.js?v=202612101935';
+import { initDaily, dayOf } from './daily.js?v=202612101935';
 
 const { $, $$ } = A;
 
@@ -15,7 +15,7 @@ const { $, $$ } = A;
   bindUI();
 
   // 3D emblem — loaded after the page is ready, never blocks it
-  import('./scene.js?v=202612101930').then(m => m.initEmblem($('#emblem3d'))).catch(() => {
+  import('./scene.js?v=202612101935').then(m => m.initEmblem($('#emblem3d'))).catch(() => {
     $('#emblem3d').hidden = true; $('.hero__fallback').hidden = false;
   });
 

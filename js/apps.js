@@ -1,5 +1,5 @@
 // طلبات الانضمام (من صفحة التقديم) — يقرأها الأدمن فقط بعد الدخول بحساب Google
-import CONFIG from './config.js?v=202612101930';
+import CONFIG from './config.js?v=202612101935';
 
 const FB = CONFIG.firebase || {};
 const SDK = 'https://www.gstatic.com/firebasejs/10.12.2/';

@@ -3,6 +3,7 @@ import CONFIG from './config.js';
 import * as store from './store.js';
 import { $, $$, esc, toast, TIER, sortMembers } from './app.js';
 import * as daily from './daily.js';
+import * as apps from './apps.js';
 
 const root = () => $('#adminRoot');
 let tab = 'meet';
@@ -34,7 +35,7 @@ async function busy(fn, okMsg) {
 function draw() {
   const authed = store.LIVE ? !!store.getToken() && !!adminName() : !!adminName();
   if (!authed) return drawLogin();
-  const tabs = [['meet', '🔴', 'الاجتماع'], ['daily', '📊', 'التحدي اليومي'], ['members', '👥', 'الأعضاء'], ['stories', '🛣️', 'الوقفات'], ['shots', '📸', 'اللقطات'], ['settings', '⚙️', 'الربط']];
+  const tabs = [['meet', '🔴', 'الاجتماع'], ['daily', '📊', 'التحدي اليومي'], ['apps', '📨', 'الطلبات'], ['members', '👥', 'الأعضاء'], ['stories', '🛣️', 'الوقفات'], ['shots', '📸', 'اللقطات'], ['settings', '⚙️', 'الربط']];
   root().innerHTML = `
   <div class="adm">
     <button class="icon-btn adm__close" data-x aria-label="إغلاق">✕</button>
@@ -49,7 +50,7 @@ function draw() {
   </div>`;
   $$('[data-tab]', root()).forEach(b => b.onclick = () => { tab = b.dataset.tab; editing = null; draw(); });
   $('[data-x]', root()).onclick = close;
-  ({ meet: drawMeet, daily: drawDaily, members: drawMembers, stories: drawStories, shots: drawShots, settings: drawSettings })[tab]();
+  ({ meet: drawMeet, daily: drawDaily, apps: drawApps, members: drawMembers, stories: drawStories, shots: drawShots, settings: drawSettings })[tab]();
 }
 
 function drawLogin() {
@@ -126,6 +127,68 @@ function drawMeet() {
   $('#clrN') && ($('#clrN').onclick = async () => {
     if (await busy(() => store.commit(d => { d.nextMeeting = { at: null, title: '' }; }, 'إلغاء الموعد'), 'تم الإلغاء')) drawMeet();
   });
+}
+
+// ── applications ─────────────────────────────────────────
+const ST = { new: ['جديد', '#f5dfa8'], ok: ['مقبول', '#22c55e'], no: ['مرفوض', '#fca5a5'] };
+let appFilter = 'all', appOpen = '';
+async function drawApps() {
+  const M = () => $('#admMain');
+  M().innerHTML = `<div class="adm__h">الطلبات</div><p class="adm__p">جاري التحميل…</p>`;
+  let u;
+  try { u = await apps.currentUser(); } catch (e) { M().innerHTML += `<p class="adm__p">⚠️ ما قدرنا نحمّل الدخول: ${esc(e.message)}</p>`; return; }
+  if (tab !== 'apps') return;
+  if (!u) {
+    M().innerHTML = `<div class="adm__h">الطلبات</div>
+      <div class="adm__card"><h4>دخول آمن</h4>
+      <p class="adm__p">الطلبات فيها أرقام وبيانات المتقدمين، فما يشوفها إلا الأدمن. ادخل بحساب Google المسموح له.</p>
+      <button class="btn btn--gold" id="gIn">الدخول بحساب Google</button></div>`;
+    $('#gIn').onclick = async () => { try { await apps.signIn(); drawApps(); } catch (e) { toast('⚠️ ' + (e.code === 'auth/popup-closed-by-user' ? 'تسكّرت النافذة' : e.message)); } };
+    return;
+  }
+  let all;
+  try { all = await apps.list(); } catch (e) {
+    M().innerHTML = `<div class="adm__h">الطلبات</div><div class="adm__card"><p class="adm__p">⚠️ ${esc(e.message)}<br><small>${esc(u.email || '')}</small></p>
+      <button class="btn btn--ghost btn--sm" id="gOut">دخول بحساب ثاني</button></div>`;
+    $('#gOut').onclick = async () => { await apps.signOut(); drawApps(); }; return;
+  }
+  if (tab !== 'apps') return;
+  const cnt = k => all.filter(a => a.status === k).length;
+  const rows = all.filter(a => appFilter === 'all' || a.status === appFilter);
+  const when = iso => { try { return new Intl.DateTimeFormat('ar-SA', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Riyadh' }).format(new Date(iso)); } catch { return ''; } };
+  M().innerHTML = `
+    <div class="adm__h">الطلبات</div>
+    <p class="adm__p">طلبات الانضمام من صفحة التقديم. داخل كـ <b class="ltr">${esc(u.email || '')}</b> · <button class="link" id="gOut" style="color:var(--accent)">خروج</button></p>
+    <div class="adm__stats">
+      <div class="adm__stat"><b>${all.length}</b><small>كل الطلبات</small></div>
+      <div class="adm__stat"><b>${cnt('new')}</b><small>جديد</small></div>
+      <div class="adm__stat"><b>${cnt('ok')}</b><small>مقبول</small></div>
+      <div class="adm__stat"><b>${cnt('no')}</b><small>مرفوض</small></div>
+    </div>
+    <div class="adm__acts" style="margin-bottom:16px">${[['all', 'الكل'], ['new', 'جديد'], ['ok', 'مقبول'], ['no', 'مرفوض']].map(([k, l]) => `<button class="btn btn--sm ${appFilter === k ? 'btn--gold' : 'btn--ghost'}" data-af="${k}">${l}</button>`).join(' ')}
+      <button class="btn btn--sm btn--ghost" id="aRe">↻ تحديث</button></div>
+    ${rows.length ? rows.map(a => `
+      <div class="adm__card app ${appOpen === a.id ? 'open' : ''}">
+        <div class="app__head" data-ao="${esc(a.id)}">
+          <div class="grow"><b>${esc(a.name)}</b><small>${esc(when(a.sent))}</small></div>
+          <span class="app__st" style="color:${ST[a.status]?.[1] || '#aaa'}">● ${ST[a.status]?.[0] || a.status}</span>
+        </div>
+        ${appOpen === a.id ? `
+          <div class="app__text">${esc(a.text)}</div>
+          <div class="adm__acts" style="margin-top:14px">
+            ${a.phone ? `<a class="btn btn--gold btn--sm" href="${esc(apps.waLink(a.phone))}" target="_blank" rel="noopener">واتساب المتقدم</a>` : ''}
+            <button class="btn btn--ghost btn--sm" data-as="ok" data-id="${esc(a.id)}">✓ قبول</button>
+            <button class="btn btn--ghost btn--sm" data-as="no" data-id="${esc(a.id)}">✗ رفض</button>
+            ${a.status !== 'new' ? `<button class="btn btn--ghost btn--sm" data-as="new" data-id="${esc(a.id)}">رجّعه جديد</button>` : ''}
+            <button class="btn btn--ghost btn--sm" data-ad="${esc(a.id)}" style="color:#fca5a5">حذف</button>
+          </div>` : ''}
+      </div>`).join('') : `<div class="adm__card"><p class="adm__p" style="margin:0">ما فيه طلبات ${appFilter === 'all' ? 'للحين' : 'هنا'}.</p></div>`}`;
+  $('#gOut').onclick = async () => { await apps.signOut(); drawApps(); };
+  $('#aRe').onclick = drawApps;
+  $$('[data-af]').forEach(b => b.onclick = () => { appFilter = b.dataset.af; drawApps(); });
+  $$('[data-ao]').forEach(b => b.onclick = () => { appOpen = appOpen === b.dataset.ao ? '' : b.dataset.ao; drawApps(); });
+  $$('[data-as]').forEach(b => b.onclick = async () => { if (await busy(() => apps.setStatus(b.dataset.id, b.dataset.as), 'تم')) drawApps(); });
+  $$('[data-ad]').forEach(b => b.onclick = async () => { if (!confirm('حذف الطلب نهائياً؟ ما يمديك ترجعه.')) return; if (await busy(() => apps.remove(b.dataset.ad), 'تم الحذف')) { appOpen = ''; drawApps(); } });
 }
 
 // ── daily challenge ──────────────────────────────────────

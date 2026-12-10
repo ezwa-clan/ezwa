@@ -19,6 +19,7 @@ export default {
   // إذا فاضية، النتائج تنحفظ على الجهاز فقط (وضع تجربة)
   firebase: {
     projectId: 'talq-clan',
+    authDomain: 'talq-clan.firebaseapp.com',
     apiKey: 'AIzaSyCRS3_EVCJeWyMD4fnjJKPZ1IROP0AJbf8'
   },
 

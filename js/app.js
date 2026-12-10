@@ -30,7 +30,7 @@ export function askWho(force = false) {
     </button>`).join('') + `<button class="who__opt" data-id="guest"><span class="who__ph">✦</span><span>ضيف</span></button>`;
   box.hidden = false;
   $$('.who__opt', box).forEach(b => b.onclick = () => {
-    localStorage.setItem('ezwa_me', b.dataset.id); box.hidden = true; updateMe(); renderAll();
+    localStorage.setItem('ezwa_me', b.dataset.id); box.hidden = true; updateMe(); renderAll(); document.dispatchEvent(new Event('me-changed'));
   });
 }
 

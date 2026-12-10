@@ -2,6 +2,7 @@
 import CONFIG from './config.js';
 import * as store from './store.js';
 import { $, $$, esc, toast, TIER, sortMembers } from './app.js';
+import * as daily from './daily.js';
 
 const root = () => $('#adminRoot');
 let tab = 'meet';
@@ -33,7 +34,7 @@ async function busy(fn, okMsg) {
 function draw() {
   const authed = store.LIVE ? !!store.getToken() && !!adminName() : !!adminName();
   if (!authed) return drawLogin();
-  const tabs = [['meet', '🔴', 'الاجتماع'], ['members', '👥', 'الأعضاء'], ['stories', '🛣️', 'الوقفات'], ['shots', '📸', 'اللقطات'], ['settings', '⚙️', 'الربط']];
+  const tabs = [['meet', '🔴', 'الاجتماع'], ['daily', '📊', 'التحدي اليومي'], ['members', '👥', 'الأعضاء'], ['stories', '🛣️', 'الوقفات'], ['shots', '📸', 'اللقطات'], ['settings', '⚙️', 'الربط']];
   root().innerHTML = `
   <div class="adm">
     <button class="icon-btn adm__close" data-x aria-label="إغلاق">✕</button>
@@ -48,7 +49,7 @@ function draw() {
   </div>`;
   $$('[data-tab]', root()).forEach(b => b.onclick = () => { tab = b.dataset.tab; editing = null; draw(); });
   $('[data-x]', root()).onclick = close;
-  ({ meet: drawMeet, members: drawMembers, stories: drawStories, shots: drawShots, settings: drawSettings })[tab]();
+  ({ meet: drawMeet, daily: drawDaily, members: drawMembers, stories: drawStories, shots: drawShots, settings: drawSettings })[tab]();
 }
 
 function drawLogin() {
@@ -125,6 +126,140 @@ function drawMeet() {
   $('#clrN') && ($('#clrN').onclick = async () => {
     if (await busy(() => store.commit(d => { d.nextMeeting = { at: null, title: '' }; }, 'إلغاء الموعد'), 'تم الإلغاء')) drawMeet();
   });
+}
+
+// ── daily challenge ──────────────────────────────────────
+let dView = 'stats', dDay = '';
+const sec1 = ms => daily.secs(ms) + ' ث';
+const clock = iso => { try { return new Intl.DateTimeFormat('ar-SA', { hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Riyadh' }).format(new Date(iso)); } catch { return ''; } };
+
+async function drawDaily() {
+  const d = store.getData(), today = daily.dayOf(); dDay = dDay || today;
+  const sub = [['stats', 'الإحصائيات'], ['bank', 'بنك الأسئلة'], ['setup', 'الربط بـ Firebase']];
+  $('#admMain').innerHTML = `
+    <div class="adm__h">التحدي اليومي</div>
+    <p class="adm__p">${daily.ONLINE ? '✓ متصل بقاعدة البيانات. نتائج كل الأعضاء توصل هنا.' : '<b style="color:#fcd34d">وضع تجربة:</b> النتائج تنحفظ على هذا الجهاز فقط لين نربط Firebase.'}</p>
+    <div class="adm__acts" style="margin-bottom:18px">${sub.map(([k, l]) => `<button class="btn btn--sm ${dView === k ? 'btn--gold' : 'btn--ghost'}" data-dv="${k}">${l}</button>`).join(' ')}</div>
+    <div id="dMain"><p class="adm__p">جاري التحميل…</p></div>`;
+  $$('[data-dv]').forEach(b => b.onclick = () => { dView = b.dataset.dv; drawDaily(); });
+  if (dView === 'bank') return drawBank(d, today);
+  if (dView === 'setup') return drawSetup();
+
+  let all = [];
+  try { all = await daily.results(); } catch (e) { $('#dMain').innerHTML = `<p class="adm__p">⚠️ ${esc(e.message)}</p>`; return; }
+  if (tab !== 'daily' || dView !== 'stats') return;
+  const members = sortMembers(d.members), q = daily.questionFor(dDay, d);
+  const dayRs = daily.rankDay(all.filter(r => r.day === dDay));
+  const answered = new Set(dayRs.map(r => r.member));
+  const ok = dayRs.filter(r => r.correct);
+  const avg = arr => arr.length ? arr.reduce((a, r) => a + r.ms, 0) / arr.length : 0;
+
+  // last 7 days
+  const days = [...Array(7)].map((_, i) => daily.addDays(today, i - 6));
+  const bars = days.map(k => { const rs = all.filter(r => r.day === k); return { k, n: rs.length, c: rs.filter(r => r.correct).length }; });
+  const maxN = Math.max(members.length, 1);
+
+  // all-time per member
+  const per = members.map(m => {
+    const rs = all.filter(r => r.member === m.id), c = rs.filter(r => r.correct);
+    return { m, n: rs.length, c: c.length, avg: avg(c), best: c.length ? Math.min(...c.map(r => r.ms)) : 0 };
+  }).sort((a, b) => b.c - a.c || a.avg - b.avg);
+
+  $('#dMain').innerHTML = `
+    <div class="adm__card">
+      <div class="adm__row" style="align-items:end">
+        <div class="fld" style="margin:0"><label>اليوم</label><input type="date" id="dPick" value="${dDay}" max="${today}"></div>
+        <div class="adm__p" style="margin:0">${dDay === today ? 'اليوم' : esc(daily.fmtDay(dDay))}<br><b>${q ? esc(q.q) : '—'}</b>${q ? `<br><small style="color:var(--green)">الصح: ${esc(q.options[q.answer])}</small>` : ''}</div>
+      </div>
+    </div>
+    <div class="adm__stats">
+      <div class="adm__stat"><b>${answered.size}/${members.length}</b><small>جاوبوا</small></div>
+      <div class="adm__stat"><b>${dayRs.length ? Math.round(ok.length / dayRs.length * 100) : 0}%</b><small>نسبة الصح</small></div>
+      <div class="adm__stat"><b>${ok.length ? daily.secs(avg(ok)) : '—'}</b><small>متوسط الوقت (ث)</small></div>
+      <div class="adm__stat"><b>${ok[0] ? esc(ok[0].name.split(' ')[0]) : '—'}</b><small>الأسرع ${ok[0] ? '· ' + sec1(ok[0].ms) : ''}</small></div>
+    </div>
+    <div class="adm__card"><h4>نتائج ${dDay === today ? 'اليوم' : 'اليوم المختار'}</h4><div class="adm__scroll">
+      <table class="adm__tbl"><tr><th>#</th><th>العضو</th><th>إجابته</th><th>النتيجة</th><th>الوقت</th><th>الساعة</th></tr>
+      ${dayRs.map((r, i) => `<tr><td class="num">${i + 1}</td><td>${esc(r.name)}</td><td>${r.choice === -1 ? '<span class="d">خلص الوقت</span>' : esc(q?.options[r.choice] ?? '')}</td>
+        <td class="${r.correct ? 'g' : 'r'}">${r.correct ? '✓ صح' : '✗ غلط'}</td><td class="num">${sec1(r.ms)}</td><td>${clock(r.at)}</td></tr>`).join('')}
+      ${members.filter(m => !answered.has(m.id)).map(m => `<tr><td class="d">—</td><td>${esc(m.name)}</td><td class="d" colspan="4">ما جاوب</td></tr>`).join('')}
+      </table></div></div>
+    <div class="adm__card"><h4>آخر ٧ أيام</h4>
+      <div class="adm__bars">${bars.map(b => `<div title="${b.n} جاوبوا · ${b.c} صح"><small>${b.c}/${b.n}</small><span style="height:${Math.max(4, b.n / maxN * 100)}%"><i style="height:${b.n ? b.c / b.n * 100 : 0}%"></i></span><small>${esc(daily.fmtDay(b.k).split('،')[0])}</small></div>`).join('')}</div>
+      <p class="adm__p" style="margin:10px 0 0;font-size:13px">طول العمود = كم واحد جاوب، والذهبي = كم واحد جاوب صح.</p></div>
+    <div class="adm__card"><h4>الترتيب العام</h4><div class="adm__scroll">
+      <table class="adm__tbl"><tr><th>العضو</th><th>شارك</th><th>صح</th><th>الدقة</th><th>متوسط الوقت</th><th>أسرع إجابة</th></tr>
+      ${per.map(p => `<tr><td>${esc(p.m.name)}</td><td class="num">${p.n}</td><td class="num">${p.c}</td><td class="num">${p.n ? Math.round(p.c / p.n * 100) + '%' : '—'}</td>
+        <td class="num">${p.c ? sec1(p.avg) : '—'}</td><td class="num">${p.c ? sec1(p.best) : '—'}</td></tr>`).join('')}
+      </table></div></div>`;
+  $('#dPick').onchange = e => { dDay = e.target.value || today; drawDaily(); };
+}
+
+function drawBank(d, today) {
+  const dl = d.daily || { start: today, seconds: 15, questions: [] }, qs = dl.questions || [];
+  const todayQ = daily.questionFor(today, d);
+  // next date each question shows
+  const nextDate = i => { const n = qs.length, base = Math.round(Date.parse((dl.start || today) + 'T00:00:00Z') / 864e5), t = Math.round(Date.parse(today + 'T00:00:00Z') / 864e5);
+    let k = base + i; while (k < t) k += n; return new Date(k * 864e5).toISOString().slice(0, 10); };
+  const order = qs.map((q, i) => ({ q, i, at: nextDate(i) })).sort((a, b) => a.at.localeCompare(b.at));
+  $('#dMain').innerHTML = `
+    <div class="adm__card"><h4>الإعدادات</h4>
+      <div class="adm__row" style="align-items:end">
+        <div class="fld" style="margin:0"><label>وقت الإجابة (ثواني)</label><input type="number" id="dSec" min="5" max="120" value="${dl.seconds || 15}"></div>
+        <div><button class="btn btn--gold btn--sm" id="dSaveSec">حفظ</button></div>
+      </div></div>
+    <div class="adm__card"><h4>سؤال جديد</h4>
+      <div class="fld"><label>السؤال *</label><input id="nq" placeholder="مثال: كم عدد أيام الأسبوع؟"></div>
+      <div class="adm__row">${[0, 1, 2, 3].map(i => `<div class="fld"><label>الخيار ${i + 1}${i < 2 ? ' *' : ''}</label><input id="no${i}"></div>`).join('')}</div>
+      <div class="fld"><label>الإجابة الصحيحة</label><select id="nA">${[0, 1, 2, 3].map(i => `<option value="${i}">الخيار ${i + 1}</option>`).join('')}</select></div>
+      <button class="btn btn--gold btn--sm" id="addQ">＋ إضافة للبنك</button>
+      <p class="adm__p" style="margin:10px 0 0;font-size:13px">الأسئلة الجديدة تنضاف لآخر الدور. فيه ${qs.length} سؤال، يعني يكفي ${qs.length} يوم قبل ما يرجع الدور من الأول.</p></div>
+    <div class="adm__card"><h4>جدول الأسئلة</h4>
+      ${order.map(({ q, i, at }) => `<div class="adm__q ${q === todayQ ? 'today' : ''}"><span class="d">${at === today ? '⭐ اليوم' : esc(daily.fmtDay(at))}</span>
+        <div class="grow"><b>${esc(q.q)}</b><small>✓ ${esc(q.options[q.answer])}</small></div>${q === todayQ ? '' : `<button data-dq="${i}">حذف</button>`}</div>`).join('')}
+    </div>`;
+  const save = (fn, msg, ok) => busy(() => store.commit(dd => { dd.daily = dd.daily || { start: today, seconds: 15, questions: [] }; fn(dd.daily); }, msg), ok).then(r => r && drawDaily());
+  $('#dSaveSec').onclick = () => { const v = Math.max(5, Math.min(120, +$('#dSec').value || 15)); save(x => { x.seconds = v; }, 'وقت التحدي: ' + v, 'تم الحفظ'); };
+  $('#addQ').onclick = () => {
+    const q = $('#nq').value.trim(), opts = [0, 1, 2, 3].map(i => $('#no' + i).value.trim()), a = +$('#nA').value;
+    if (!q) return toast('اكتب السؤال');
+    if (!opts[0] || !opts[1]) return toast('اكتب خيارين على الأقل');
+    if (!opts[a]) return toast('الإجابة الصحيحة لازم تكون خيار مكتوب');
+    const keep = opts.map((o, i) => [o, i]).filter(([o]) => o), options = keep.map(([o]) => o), answer = keep.findIndex(([, i]) => i === a);
+    save(x => { x.questions.push({ id: 'd' + Date.now().toString(36), q, options, answer }); }, 'سؤال يومي جديد', 'تمت الإضافة');
+  };
+  $$('[data-dq]').forEach(b => b.onclick = () => {
+    const i = +b.dataset.dq; if (!confirm('حذف السؤال؟\n' + qs[i].q)) return;
+    const id = qs[i].id, curId = todayQ?.id;
+    // حذف سؤال يغيّر الدور؛ نعدّل تاريخ البداية عشان سؤال اليوم يبقى نفسه
+    save(x => {
+      x.questions = x.questions.filter(q => q.id !== id);
+      const ci = x.questions.findIndex(q => q.id === curId);
+      if (ci >= 0) x.start = daily.addDays(today, -ci);
+    }, 'حذف سؤال يومي', 'تم الحذف');
+  });
+}
+
+function drawSetup() {
+  const rules = `rules_version = '2';
+service cloud.firestore {
+  match /databases/{db}/documents {
+    match /daily_results/{id} {
+      allow read: if true;
+      allow create: if id == request.resource.data.day + '_' + request.resource.data.member
+        && request.resource.data.keys().hasOnly(['day','member','name','qid','choice','correct','ms','at'])
+        && request.resource.data.ms is int
+        && request.resource.data.ms >= 0 && request.resource.data.ms <= 130000;
+      allow update, delete: if false;
+    }
+  }
+}`;
+  $('#dMain').innerHTML = `
+    <div class="adm__card"><h4>${daily.ONLINE ? '✓ متصل' : 'الربط غير مفعّل'}</h4>
+      <p class="adm__p">Firebase قاعدة بيانات مجانية من Google، تنحفظ فيها نتائج الأعضاء. القواعد تحت تسمح للعضو يسجّل نتيجته مرة وحدة باليوم، وما يقدر أحد يعدّلها أو يحذفها.</p>
+      <div class="code">${esc(rules)}</div>
+      <button class="btn btn--ghost btn--sm" id="cpR" style="margin-top:12px">نسخ القواعد</button></div>`;
+  $('#cpR').onclick = () => navigator.clipboard.writeText(rules).then(() => toast('تم النسخ'));
 }
 
 // ── members ──────────────────────────────────────────────

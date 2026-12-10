@@ -380,3 +380,55 @@ a{color:inherit;text-decoration:none}
 .adm__busy span::before{content:"";width:18px;height:18px;border-radius:50%;border:2px solid var(--accent);border-top-color:transparent;animation:spin .8s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
 .adm__close{position:absolute;top:16px;left:16px;z-index:5}
+
+/* daily challenge */
+.daily{margin-bottom:16px}
+.daily__head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:18px}
+.daily__head .h3{margin-top:6px}
+.daily__intro,.daily__res{text-align:center;padding:10px 0}
+.daily__big{font-size:clamp(26px,3vw,34px);font-weight:700;margin-bottom:8px;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+.daily__intro .btn{margin-top:18px}
+.daily__warn{margin-top:12px;font-size:14px;color:#fcd34d}
+.daily__next{margin-top:18px;font-size:13px;color:var(--dim);text-align:center}
+.daily__next b{font-family:var(--latin);color:var(--muted);font-weight:600}
+.daily__timer{position:relative;height:10px;border-radius:10px;background:rgba(255,255,255,.07);margin-bottom:22px}
+.daily__timer i{position:absolute;inset:0;border-radius:10px;background:var(--grad);transform-origin:right;transition:transform .1s linear}
+.daily__timer b{position:absolute;top:-30px;left:0;font-family:var(--latin);font-size:20px;color:var(--accent-hi)}
+.daily__timer.is-low i{background:var(--red)}
+.daily__timer.is-low b{color:#fca5a5}
+.daily__res.ok .daily__big{background:none;color:var(--green)}
+.daily__res.no .daily__big{background:none;color:#fca5a5}
+.daily__res b{color:var(--text)}
+.daily__board{margin-top:22px;border-top:1px solid var(--border);padding-top:18px}
+.daily__bh{font-weight:600;margin-bottom:10px}
+.daily__row{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:12px;color:var(--text)}
+.daily__row:nth-child(odd){background:rgba(255,255,255,.025)}
+.daily__row.me{outline:1px solid rgba(217,181,108,.4)}
+.daily__row .n{width:22px;font-family:var(--latin);color:var(--dim)}
+.daily__row .g{color:var(--green)} .daily__row .r{color:#fca5a5}
+.daily__row .t{font-family:var(--latin);color:var(--muted);font-size:14px;min-width:54px;text-align:left}
+.grow{flex:1;min-width:0}
+/* admin stats */
+.adm__stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}
+@media (max-width:760px){.adm__stats{grid-template-columns:1fr 1fr}}
+.adm__stat{border:1px solid var(--border);border-radius:16px;padding:16px;background:var(--surface)}
+.adm__stat b{display:block;font-family:var(--latin);font-size:26px;font-weight:700;color:var(--accent-hi)}
+.adm__stat small{color:var(--muted)}
+.adm__tbl{width:100%;border-collapse:collapse;font-size:14px}
+.adm__tbl th{text-align:right;font-weight:500;color:var(--dim);padding:8px 10px;border-bottom:1px solid var(--border)}
+.adm__tbl td{padding:10px;border-bottom:1px solid var(--border)}
+.adm__tbl td.num{font-family:var(--latin)}
+.adm__tbl .g{color:var(--green)} .adm__tbl .r{color:#fca5a5} .adm__tbl .d{color:var(--dim)}
+.adm__scroll{overflow-x:auto}
+.adm__bars{display:flex;align-items:flex-end;gap:8px;height:120px;padding-top:10px}
+.adm__bars div{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;height:100%;justify-content:flex-end}
+.adm__bars span{width:100%;max-width:38px;border-radius:8px 8px 3px 3px;background:var(--surface-3);position:relative;overflow:hidden}
+.adm__bars span i{position:absolute;inset-inline:0;bottom:0;background:var(--accent)}
+.adm__bars small{font-size:11px;color:var(--dim);white-space:nowrap}
+.adm__q{display:flex;gap:12px;align-items:flex-start;padding:12px;border:1px solid var(--border);border-radius:14px;background:var(--surface);margin-bottom:8px}
+.adm__q.today{border-color:rgba(217,181,108,.5)}
+.adm__q .d{font-size:12px;color:var(--dim);white-space:nowrap;min-width:92px}
+.adm__q b{display:block;font-weight:500}
+.adm__q small{color:var(--muted)}
+.adm__q button{font-size:13px;color:#fca5a5;padding:4px 8px}
+.code{direction:ltr;text-align:left;font-family:ui-monospace,Consolas,monospace;font-size:12.5px;background:#0b0b0d;border:1px solid var(--border);border-radius:12px;padding:14px;white-space:pre;overflow:auto;color:#d4d4d8}

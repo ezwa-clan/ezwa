@@ -2,13 +2,15 @@ import * as store from './store.js';
 import * as A from './app.js';
 import { openAdmin } from './admin.js';
 import CONFIG from './config.js';
+import { initDaily, dayOf } from './daily.js';
 
 const { $, $$ } = A;
 
 (async () => {
   const data = await store.load();
   A.renderAll(); A.updateMe();
-  A.initCheckin(); A.initQuiz(); A.initNotifyBtn();
+  A.initCheckin(); A.initQuiz(); A.initNotifyBtn(); initDaily();
+  document.addEventListener('me-changed', initDaily);
   A.checkMeeting(data);
   bindUI();
 
@@ -17,10 +19,10 @@ const { $, $$ } = A;
     $('#emblem3d').hidden = true; $('.hero__fallback').hidden = false;
   });
 
-  let key = keyOf(data);
+  let key = keyOf(data), dailyKey = JSON.stringify(data.daily);
   store.onChange(d => {
     const k = keyOf(d);
-    if (k !== key) { key = k; A.renderAll(); }
+    if (k !== key) { const dk = JSON.stringify(d.daily); key = k; A.renderAll(); if (dk !== dailyKey) { dailyKey = dk; if (!localStorage.getItem('talq_daily_start_' + dayOf())) initDaily(); } }
     A.checkMeeting(d);
   });
   setInterval(store.refresh, (CONFIG.pollSeconds || 20) * 1000);

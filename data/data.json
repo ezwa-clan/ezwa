@@ -106,6 +106,62 @@
       "bio": "وقفاته ما تنحصى، وفزعته حاضرة في كل موقف. إذا شاف أحد متعطّل على الطريق وقف ونزل وعاون، وما تركه لين يمشي. وإن احتاجه أخوه في الشدّة ما يتأخر ولا يسأل وش السالفة. كريمٌ في يده، وأكرم في مواقفه.",
       "motto": "",
       "quote": ""
+    },
+    {
+      "id": "lama",
+      "name": "لمى",
+      "nameEn": "Lama",
+      "tier": "member",
+      "order": 10,
+      "roles": [],
+      "badge": "عضو",
+      "photo": "",
+      "gallery": [],
+      "bio": "",
+      "motto": "",
+      "quote": ""
+    },
+    {
+      "id": "sarah",
+      "name": "ساره",
+      "nameEn": "Sarah",
+      "tier": "member",
+      "order": 11,
+      "roles": [],
+      "badge": "عضو",
+      "photo": "",
+      "gallery": [],
+      "bio": "",
+      "motto": "",
+      "quote": ""
+    },
+    {
+      "id": "rahaf",
+      "name": "رهف",
+      "nameEn": "Rahaf",
+      "tier": "member",
+      "order": 12,
+      "roles": [],
+      "badge": "عضو",
+      "photo": "",
+      "gallery": [],
+      "bio": "",
+      "motto": "",
+      "quote": ""
+    },
+    {
+      "id": "aljazi",
+      "name": "الجازي",
+      "nameEn": "Aljazi",
+      "tier": "member",
+      "order": 13,
+      "roles": [],
+      "badge": "عضو",
+      "photo": "",
+      "gallery": [],
+      "bio": "",
+      "motto": "",
+      "quote": ""
     }
   ],
   "stories": [

@@ -249,7 +249,7 @@ const fmtTime = iso => { try { return new Intl.DateTimeFormat('ar-SA', { hour: '
 
 export function showAlarm(m) {
   const who = meMember();
-  $('#alarmCall').textContent = who ? `يا ${first(who.name)}، المجلس ينتظرك` : 'يا رجال طلق';
+  $('#alarmCall').textContent = who ? `يا ${first(who.name)}، المجلس ينتظرك` : 'يا أهل طلق';
   $('#alarmSub').textContent = m.title || '';
   $('#alarmNote').textContent = m.note || '';
   $('#alarmMeta').textContent = [m.by ? `دعا له: ${m.by}` : '', m.startedAt ? fmtTime(m.startedAt) : ''].filter(Boolean).join(' · ');

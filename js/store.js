@@ -70,7 +70,7 @@ const b64enc = str => { const b = new TextEncoder().encode(str); let s = ''; for
 const b64dec = b64 => new TextDecoder().decode(Uint8Array.from(atob(b64.replace(/\n/g, '')), c => c.charCodeAt(0)));
 
 // Apply a change to the latest data and save it. Safe when two admins edit at once.
-export async function commit(mutate, message = 'تحديث عِزوة') {
+export async function commit(mutate, message = 'تحديث طلق') {
   if (!LIVE) {
     const d = structuredClone(data); mutate(d);
     localStorage.setItem(DEMO_KEY, JSON.stringify(d)); data = d; emit(); return;

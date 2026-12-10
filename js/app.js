@@ -173,7 +173,7 @@ export function initCheckin() {
 }
 
 // ── quiz ─────────────────────────────────────────────────
-const RANKS = [[1, 'ركن من أركان عِزوة', 'تعرف عِزوة كأنك مؤسسها.'], [.7, 'سند', 'يعتمد عليك. ناقصك تفاصيل بسيطة.'], [.4, 'نشمي', 'فيك الخير، بس اقرأ الحكاية مرة ثانية 😄'], [0, 'ضيف عزيز', 'حيّاك… واضح إنك جديد.']];
+const RANKS = [[1, 'ركن من أركان طلق', 'تعرف طلق كأنك مؤسسه.'], [.7, 'سند', 'يعتمد عليك. ناقصك تفاصيل بسيطة.'], [.4, 'نشمي', 'فيك الخير، بس اقرأ الحكاية مرة ثانية 😄'], [0, 'ضيف عزيز', 'حيّاك… واضح إنك جديد.']];
 export function initQuiz() {
   const body = $('#quizBody'); let i = 0, score = 0, lock = false;
   const qs = () => getData().quiz || [];
@@ -211,7 +211,7 @@ const fmtTime = iso => { try { return new Intl.DateTimeFormat('ar-SA', { hour: '
 
 export function showAlarm(m) {
   const who = meMember();
-  $('#alarmCall').textContent = who ? `يا ${first(who.name)}، المجلس ينتظرك` : 'يا رجال عِزوة';
+  $('#alarmCall').textContent = who ? `يا ${first(who.name)}، المجلس ينتظرك` : 'يا رجال طلق';
   $('#alarmSub').textContent = m.title || '';
   $('#alarmNote').textContent = m.note || '';
   $('#alarmMeta').textContent = [m.by ? `دعا له: ${m.by}` : '', m.startedAt ? fmtTime(m.startedAt) : ''].filter(Boolean).join(' · ');
@@ -220,11 +220,11 @@ export function showAlarm(m) {
 }
 function notify(m) {
   if (!('Notification' in window) || Notification.permission !== 'granted') return;
-  try { const n = new Notification('عِزوة — انعقد المجلس 🔴', { body: m.title || 'اجتماع الآن', icon: 'assets/emblem.svg', tag: 'ezwa-' + m.id, requireInteraction: true }); n.onclick = () => { focus(); n.close(); }; } catch (e) {}
+  try { const n = new Notification('طلق — انعقد المجلس 🔴', { body: m.title || 'اجتماع الآن', icon: 'assets/emblem.svg', tag: 'ezwa-' + m.id, requireInteraction: true }); n.onclick = () => { focus(); n.close(); }; } catch (e) {}
 }
 function flashTitle(on) {
-  clearInterval(flashT); document.title = 'عِزوة | EZWA'; if (!on) return;
-  let k = 0; flashT = setInterval(() => { document.title = (k++ % 2) ? '🔴 انعقد المجلس' : 'عِزوة | EZWA'; }, 1000);
+  clearInterval(flashT); document.title = 'طلق | TALQ'; if (!on) return;
+  let k = 0; flashT = setInterval(() => { document.title = (k++ % 2) ? '🔴 انعقد المجلس' : 'طلق | TALQ'; }, 1000);
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden) flashTitle(false); });
 

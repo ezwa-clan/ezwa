@@ -1,9 +1,28 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 316">
-  <!-- «عِزوة» بخط المسند الهندسي، من فوق لتحت: ع · ز · و · ت -->
-  <g fill="none" stroke="#d9b56c" stroke-width="6" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="10">
-    <path d="M40 10 L58 40 L40 70 L22 40 Z"/>
-    <path d="M22 84 H58 L22 144 H58 Z"/>
-    <path d="M40 162 L60 192 L40 222 L20 192 Z M40 152 V232"/>
-    <path d="M22 246 L58 306 M58 246 L22 306"/>
+  <!-- طلق: طلقة ذهبية فخمة (ظرف نحاسي + رأس ذهبي) -->
+  <defs>
+    <linearGradient id="brass" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#5e3f16"/><stop offset=".22" stop-color="#c3913c"/>
+      <stop offset=".42" stop-color="#fff1c8"/><stop offset=".58" stop-color="#e0b25a"/>
+      <stop offset="1" stop-color="#6b4818"/>
+    </linearGradient>
+    <linearGradient id="tip" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#5a2e12"/><stop offset=".25" stop-color="#bf7238"/>
+      <stop offset=".44" stop-color="#ffe0b6"/><stop offset=".6" stop-color="#d68a4c"/>
+      <stop offset="1" stop-color="#5e3013"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#tip)" d="M40 6 C44 8 48 28 51 55 C53 75 53 90 53 102 H27 C27 90 27 75 29 55 C32 28 36 8 40 6 Z"/>
+  <path fill="url(#brass)" d="M26 100 H54 V130 L64 150 V289 H60 V297 H65 V311 H15 V297 H20 V289 H16 V150 L26 130 Z"/>
+  <g stroke="#2a1a08" stroke-opacity=".45" stroke-width="1.2" fill="none">
+    <path d="M28.5 92 H51.5"/>
+    <path d="M26 106 H54"/>
+    <path d="M16 150 H64"/>
+    <path d="M16 289 H64"/>
+    <path d="M15 297 H65"/>
+  </g>
+  <g stroke="#fff6dc" stroke-opacity=".5" stroke-width="1" fill="none">
+    <path d="M18 156 H62"/>
+    <path d="M18 283 H62"/>
   </g>
 </svg>

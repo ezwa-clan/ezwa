@@ -1,4 +1,4 @@
-// Hero 3D: «عِزوة» in geometric Musnad (ancient Arabian script), stacked top → bottom, in gold.
+// Hero 3D: a luxury gold rifle cartridge (brass case + copper head), the «طلق» logo.
 // Light: a handful of meshes, renders only while visible.
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
@@ -15,31 +15,28 @@ export function initEmblem(canvas) {
   scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture;
   pm.dispose();
   const cam = new THREE.PerspectiveCamera(35, 1, 0.1, 200);
-  cam.position.set(0, 0, 58);
+  cam.position.set(0, 0, 64);
 
-  const gold = new THREE.MeshPhysicalMaterial({ color: '#dcb86e', metalness: 1, roughness: .2, clearcoat: .7, clearcoatRoughness: .12 });
-  const T = .55; // stroke thickness (square profile, sharp like the 2D logo)
+  const brass = new THREE.MeshPhysicalMaterial({ color: '#e2b65e', metalness: 1, roughness: .16, clearcoat: .8, clearcoatRoughness: .1 });
+  const copper = new THREE.MeshPhysicalMaterial({ color: '#d98a4e', metalness: 1, roughness: .14, clearcoat: .9, clearcoatRoughness: .08 });
+  const dark = new THREE.MeshStandardMaterial({ color: '#3a250c', metalness: .8, roughness: .5 });
+  // profile in logo.svg units (radius from center x=40, y top→bottom), mapped to world (center y=158)
+  const V = (r, y) => new THREE.Vector2(r / 10, (158 - y) / 10);
+  const lathe = (pts, mat) => { const m = new THREE.Mesh(new THREE.LatheGeometry(pts, 96), mat); inner.add(m); return m; };
+  const inner = new THREE.Group();
+  // case: rim → groove → body → shoulder → neck
+  lathe([V(0, 311), V(25, 311), V(25, 297), V(20, 297), V(20, 289), V(24, 289), V(23.6, 150), V(14, 130), V(14, 100), V(0, 100)], brass);
+  // bullet head (ogive)
+  const tip = [];
+  for (let i = 0; i <= 24; i++) { const k = i / 24, y = 102 - k * 96; tip.push(V(13 * Math.sqrt(Math.max(0, 1 - Math.pow(k, 1.6))) * (1 - .06 * k), y)); }
+  tip.push(V(0, 6));
+  lathe(tip, copper);
+  // engraved rings
+  const ring = (r, y) => { const t = new THREE.Mesh(new THREE.TorusGeometry(r / 10, .07, 8, 96), dark); t.rotation.x = Math.PI / 2; t.position.y = (158 - y) / 10; inner.add(t); };
+  ring(14.05, 106); ring(13.2, 92); ring(23.7, 156); ring(23.7, 283);
   const g = new THREE.Group();
-  // svg (x,y) → world, logo center at y=158
-  const P = (x, y) => new THREE.Vector3((x - 40) / 10, (158 - y) / 10, 0);
-  const bar = (a, b, ext = T / 2) => {
-    const d = new THREE.Vector3().subVectors(b, a), len = d.length();
-    const m = new THREE.Mesh(new THREE.BoxGeometry(T, len + ext * 2, T), gold);
-    m.position.copy(a).addScaledVector(d, .5);
-    m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize());
-    g.add(m);
-  };
-  const loop = pts => pts.forEach((p, i) => bar(p, pts[(i + 1) % pts.length]));
-
-  // ع — rhombus
-  loop([P(40, 10), P(58, 40), P(40, 70), P(22, 40)]);
-  // ز — hourglass
-  loop([P(22, 84), P(58, 84), P(22, 144), P(58, 144)]);
-  // و — rhombus split by a vertical line
-  loop([P(40, 162), P(60, 192), P(40, 222), P(20, 192)]);
-  bar(P(40, 152), P(40, 232), 0);
-  // ت — X
-  bar(P(22, 246), P(58, 306), 0); bar(P(58, 246), P(22, 306), 0);
+  inner.rotation.z = -.32;
+  g.add(inner);
   scene.add(g);
 
   const key = new THREE.DirectionalLight('#fff4e0', 2.4); key.position.set(10, 12, 20); scene.add(key);

@@ -269,7 +269,7 @@ function drawStoryForm(s) {
 function drawShots() {
   const d = store.getData();
   $('#admMain').innerHTML = `
-    <div class="adm__h">لقطات العزوة</div>
+    <div class="adm__h">لقطات طلق</div>
     <p class="adm__p">الصور الخفيفة والضحك 😄</p>
     <div class="adm__card"><h4>لقطة جديدة</h4>
       <div class="fld"><label>الصورة</label><input id="sh_p" type="file" accept="image/*"></div>

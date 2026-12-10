@@ -1,5 +1,5 @@
 // Page rendering + member features (no sound, no heavy libs)
-import { img, getData } from './store.js';
+import { img, getData } from './store.js?v=202612101930';
 
 export const $ = (s, r = document) => r.querySelector(s);
 export const $$ = (s, r = document) => [...r.querySelectorAll(s)];

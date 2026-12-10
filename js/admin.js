@@ -1,7 +1,7 @@
 // لوحة الإدارة — فهد وفيصل فقط
 import CONFIG from './config.js';
 import * as store from './store.js';
-import { $, $$, esc, toast, TIER, sortMembers } from './app.js';
+import { $, $$, esc, toast, TIER, sortMembers, checkPass, isAuthed, markAuthed } from './app.js';
 import * as daily from './daily.js';
 import * as apps from './apps.js';
 
@@ -33,7 +33,7 @@ async function busy(fn, okMsg) {
 
 // ── shell ────────────────────────────────────────────────
 function draw() {
-  const authed = store.LIVE ? !!store.getToken() && !!adminName() : !!adminName();
+  const authed = isAuthed() && (store.LIVE ? !!store.getToken() && !!adminName() : !!adminName());
   if (!authed) return drawLogin();
   const tabs = [['meet', '🔴', 'الاجتماع'], ['daily', '📊', 'التحدي اليومي'], ['apps', '📨', 'الطلبات'], ['members', '👥', 'الأعضاء'], ['stories', '🛣️', 'الوقفات'], ['shots', '📸', 'اللقطات'], ['settings', '⚙️', 'الربط']];
   root().innerHTML = `
@@ -70,12 +70,15 @@ function drawLogin() {
         <div class="fld"><label>المفتاح</label><input id="tk" class="ltr" type="password" placeholder="github_pat_…" autocomplete="off"></div>`
       : `<p class="adm__p">الموقع للحين في <b style="color:var(--gold)">وضع التجربة</b>: جرّب كل شي، والتعديلات تنحفظ على هذا الجهاز فقط. بعد ما نرفعه على GitHub تصير التعديلات للكل.</p>`}
       <div class="fld"><label>مين أنت؟</label><select id="an">${names}</select></div>
+      <div class="fld"><label>كلمة مرور الأعضاء</label><input id="apw" type="password" autocomplete="current-password"></div>
       <button class="btn btn--gold" id="go">دخول</button>
       <p class="adm__p" style="margin-top:16px;font-size:13px">المفتاح ينحفظ في متصفحك فقط وما ينرسل لأي مكان غير GitHub.</p>
     </div></section></div>`;
   $('[data-x]', root()).onclick = close;
   $('#go').onclick = async () => {
     const name = $('#an').value;
+    if (!(await checkPass($('#apw').value))) { $('#apw').value = ''; return toast('كلمة المرور غلط'); }
+    markAuthed();
     if (store.LIVE) {
       const t = $('#tk').value.trim(); if (!t) return toast('الصق المفتاح أول');
       const ok = await busy(async () => { const v = await store.verifyToken(t); if (!v.ok) throw new Error(v.reason); store.setToken(t); });

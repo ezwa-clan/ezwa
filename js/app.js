@@ -17,7 +17,22 @@ export function toast(msg, ms = 3000) {
 }
 
 // ── identity ─────────────────────────────────────────────
-export const me = () => localStorage.getItem('ezwa_me') || '';
+// ── كلمة مرور الأعضاء ───────────────────────────────────
+// ما نحفظ كلمة المرور نفسها، بس بصمتها (SHA-256)
+const PASS_HASH = 'b86446c1b6877462ac478782f854020d5665abc80ce90b7eb608d8a9780d036e';
+const AUTH_KEY = 'talq_auth';
+export async function checkPass(pw) {
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('talq-salt-v1:' + pw));
+  return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('') === PASS_HASH;
+}
+export const isAuthed = () => localStorage.getItem(AUTH_KEY) === PASS_HASH;
+export const markAuthed = () => localStorage.setItem(AUTH_KEY, PASS_HASH);
+export function logoutMember() { localStorage.removeItem(AUTH_KEY); localStorage.removeItem('ezwa_me'); }
+
+export const me = () => {
+  const id = localStorage.getItem('ezwa_me') || '';
+  return id && id !== 'guest' && !isAuthed() ? '' : id;
+};
 export const meMember = () => getData().members.find(m => m.id === me());
 
 export function askWho(force = false) {
@@ -29,9 +44,32 @@ export function askWho(force = false) {
       <span>${esc(first(m.name))}</span>
     </button>`).join('') + `<button class="who__opt" data-id="guest"><span class="who__ph">✦</span><span>ضيف</span></button>`;
   box.hidden = false;
-  $$('.who__opt', box).forEach(b => b.onclick = () => {
-    localStorage.setItem('ezwa_me', b.dataset.id); box.hidden = true; updateMe(); renderAll(); document.dispatchEvent(new Event('me-changed'));
+  const grid = $('#whoGrid'), head = $('#whoHead'), html = grid.innerHTML;
+  const choose = id => { localStorage.setItem('ezwa_me', id); box.hidden = true; updateMe(); renderAll(); document.dispatchEvent(new Event('me-changed')); };
+  const bind = () => $$('.who__opt', box).forEach(b => b.onclick = () => {
+    const id = b.dataset.id;
+    if (id === 'guest') return choose('guest');
+    if (isAuthed()) return choose(id);
+    const m = getData().members.find(x => x.id === id);
+    head.hidden = true;
+    grid.innerHTML = `<div class="who__pass">
+        ${m.photo ? `<img src="${esc(img(m.photo))}" alt="">` : `<span class="who__ph">${esc(first(m.name)[0])}</span>`}
+        <b>${esc(m.name)}</b>
+        <input type="password" id="whoPw" class="who__in" placeholder="كلمة المرور" autocomplete="current-password">
+        <button class="btn btn--primary" id="whoGo">دخول</button>
+        <button class="btn btn--ghost btn--sm" id="whoBack">رجوع</button>
+      </div>`;
+    const pw = $('#whoPw'); pw.focus();
+    const go = async () => {
+      if (await checkPass(pw.value)) { markAuthed(); toast(`حيّاك يا ${first(m.name)}`); choose(id); }
+      else { pw.value = ''; pw.classList.remove('shake'); void pw.offsetWidth; pw.classList.add('shake'); toast('كلمة المرور غلط'); }
+    };
+    $('#whoGo').onclick = go;
+    pw.onkeydown = e => { if (e.key === 'Enter') go(); };
+    $('#whoBack').onclick = () => { head.hidden = false; grid.innerHTML = html; bind(); };
   });
+  head.hidden = false;
+  bind();
 }
 
 export function updateMe() {

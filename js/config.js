@@ -18,8 +18,8 @@ export default {
   // Firebase: قاعدة بيانات نتائج "تحدي اليوم" (مجانية)
   // إذا فاضية، النتائج تنحفظ على الجهاز فقط (وضع تجربة)
   firebase: {
-    projectId: '',
-    apiKey: ''
+    projectId: 'talq-clan',
+    apiKey: 'AIzaSyCRS3_EVCJeWyMD4fnjJKPZ1IROP0AJbf8'
   },
 
   // كل كم ثانية يتأكد الموقع من وجود اجتماع جديد

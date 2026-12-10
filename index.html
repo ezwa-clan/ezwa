@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>عِزوة | EZWA</title>
+<meta name="description" content="عِزوة — عيال شيوخ، عيال عز، أهل فزعة.">
+<meta name="theme-color" content="#09090b">
+<meta property="og:title" content="عِزوة | EZWA">
+<meta property="og:description" content="عيال شيوخ · عيال عز · أهل فزعة">
+<link rel="icon" href="assets/emblem.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@300;400;500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+} }
+</script>
+<script type="module" src="js/main.js"></script>
+</head>
+<body>
+
+<div class="bg" aria-hidden="true"><div class="bg__glow bg__glow--a"></div><div class="bg__glow bg__glow--b"></div><div class="bg__grid"></div></div>
+
+<!-- NAV -->
+<header class="nav" id="nav">
+  <div class="nav__bar">
+    <a href="#top" class="nav__logo">
+      <img src="assets/emblem.svg" alt="">
+      <span>عِزوة</span>
+    </a>
+    <nav class="nav__links" id="navLinks">
+      <a href="#about">الحكاية</a>
+      <a href="#founders">المؤسسون</a>
+      <a href="#stands">الوقفات</a>
+      <a href="#members">الأعضاء</a>
+      <a href="#fun">للأعضاء</a>
+      <a href="#meet">الاجتماعات</a>
+    </nav>
+    <div class="nav__end">
+      <button class="chip chip--live" id="meetPill" hidden></button>
+      <button class="chip" id="mePill"></button>
+      <button class="nav__burger" id="burger" aria-label="القائمة"><i></i><i></i></button>
+    </div>
+  </div>
+</header>
+
+<main id="top">
+
+  <!-- HERO -->
+  <section class="hero wrap">
+    <div class="hero__text">
+      <div class="badge reveal"><span class="dot"></span><span id="heroGreet">حِلف آل كنّاد و آل بوغبران</span></div>
+      <h1 class="hero__title reveal">عِزوة</h1>
+      <p class="hero__lead reveal" id="heroTag">عيال شيوخ · عيال عز · أهل فزعة</p>
+      <p class="hero__sub reveal">كيانٌ قام على الفزعة والعطاء والكلمة اللي ما ترجع. هذا بيتنا الرقمي: حكايتنا، رجالنا، ووقفاتنا.</p>
+      <div class="hero__cta reveal">
+        <a href="#founders" class="btn btn--primary">تعرّف على المؤسسين</a>
+        <a href="#about" class="btn btn--ghost">حكايتنا</a>
+      </div>
+      <div class="hero__stats reveal" id="heroStats"></div>
+    </div>
+    <div class="hero__visual reveal">
+      <div class="hero__orb"></div>
+      <canvas id="emblem3d" aria-hidden="true"></canvas>
+      <img class="hero__fallback" src="assets/logo.svg" alt="عِزوة بخط المسند" hidden>
+      <div class="hero__caption"><b>عِزوة</b> بخط المسند · خط العرب الأوائل</div>
+    </div>
+  </section>
+
+  <!-- LIVE BANNER -->
+  <div class="wrap"><button class="live-banner" id="liveBanner" hidden></button></div>
+
+  <!-- ABOUT -->
+  <section id="about" class="sec wrap">
+    <div class="sec__head reveal">
+      <span class="label">الحكاية</span>
+      <h2 class="h2">من نحن</h2>
+    </div>
+    <div class="bento" id="chapters"></div>
+    <div class="values" id="values"></div>
+  </section>
+
+  <!-- FOUNDERS -->
+  <section id="founders" class="sec wrap">
+    <div class="sec__head reveal">
+      <span class="label">مجلس الإدارة</span>
+      <h2 class="h2">المؤسسون</h2>
+      <p class="sec__sub">ثلاثة أركان، قام عليها الكيان.</p>
+    </div>
+    <div class="founders" id="foundersRow"></div>
+  </section>
+
+  <!-- STANDS -->
+  <section id="stands" class="sec">
+    <div class="wrap sec__head sec__head--row reveal">
+      <div>
+        <span class="label">سجل الوقفات</span>
+        <h2 class="h2">وقفاتنا</h2>
+      </div>
+      <div class="arrows">
+        <button class="arrow" data-scroll="1" aria-label="التالي">→</button>
+        <button class="arrow" data-scroll="-1" aria-label="السابق">←</button>
+      </div>
+    </div>
+    <div class="rail" id="standsTrack"></div>
+  </section>
+
+  <!-- MEMBERS -->
+  <section id="members" class="sec wrap">
+    <div class="sec__head reveal">
+      <span class="label">الأعضاء</span>
+      <h2 class="h2">رجال عِزوة</h2>
+      <p class="sec__sub"><b id="memberCount">0</b> عضو</p>
+    </div>
+    <div class="members" id="diwanGrid"></div>
+  </section>
+
+  <!-- SHOTS -->
+  <section id="shots" class="sec wrap">
+    <div class="sec__head reveal">
+      <span class="label">من الأرشيف</span>
+      <h2 class="h2">لقطات</h2>
+      <p class="sec__sub">مو كل شي رسمي 😄</p>
+    </div>
+    <div class="shots" id="shotsGrid"></div>
+  </section>
+
+  <!-- FUN -->
+  <section id="fun" class="sec wrap">
+    <div class="sec__head reveal">
+      <span class="label">للأعضاء</span>
+      <h2 class="h2">ساحة عِزوة</h2>
+    </div>
+    <div class="fun">
+      <div class="card card--pad checkin reveal spot">
+        <div class="card__top"><span class="label">الحضور اليومي</span></div>
+        <h3 class="h3">سجّل حضورك</h3>
+        <p class="muted">سجّل كل يوم وكبّر سلسلتك 🔥</p>
+        <button class="ring" id="sealBtn">
+          <svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="52" class="ring__bg"/><circle cx="60" cy="60" r="52" class="ring__fg" id="ringFg"/></svg>
+          <span class="ring__inner"><b id="streakN">0</b><small>يوم متتالي</small></span>
+        </button>
+        <div class="checkin__info" id="sealInfo"></div>
+      </div>
+      <div class="card card--pad reveal spot">
+        <div class="card__top"><span class="label">اختبار</span></div>
+        <h3 class="h3">وش تعرف عن عِزوة؟</h3>
+        <p class="muted">جاوب واطلع بلقبك.</p>
+        <div class="quiz" id="quizBody"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- MEET -->
+  <section id="meet" class="sec wrap">
+    <div class="card card--pad meet reveal spot" id="meetBox">
+      <div class="meet__status"><span class="dot dot--idle" id="meetDot"></span><span class="label" id="meetLabel">المجلس</span></div>
+      <h2 class="h2" id="meetTitle">لا يوجد اجتماع الآن</h2>
+      <p class="sec__sub" id="meetSub">أول ما ينعقد المجلس بيوصلك تنبيه هنا.</p>
+      <div class="countdown" id="countdown" hidden></div>
+      <div class="meet__actions">
+        <button class="btn btn--primary" id="notifyBtn">فعّل تنبيهات الاجتماع</button>
+        <button class="btn btn--ghost" id="reopenMeet" hidden>تفاصيل الاجتماع</button>
+      </div>
+      <p class="tiny">التنبيه يوصلك وأنت فاتح الموقع، حتى لو كنت في تبويب ثاني. وإذا كان مسكّر، بتشوف الاجتماع أول ما تفتحه.</p>
+    </div>
+  </section>
+
+  <!-- FOOTER -->
+  <footer class="footer wrap">
+    <img class="footer__logo reveal" src="assets/logo.svg" alt="عِزوة بخط المسند">
+    <div class="footer__oath reveal" id="oath"></div>
+    <div class="footer__bar">
+      <div class="nav__logo"><img src="assets/emblem.svg" alt=""><span>عِزوة</span></div>
+      <span class="tiny">© <span id="year"></span> عِزوة · EZWA</span>
+      <button class="tiny link" id="adminLink">دخول الإدارة</button>
+    </div>
+  </footer>
+</main>
+
+<!-- OVERLAYS -->
+<div class="modal" id="profile" hidden><div class="modal__bg" data-close></div><div class="modal__card profile" id="profileCard"></div></div>
+<div class="modal" id="lightbox" hidden><div class="modal__bg" data-close></div><figure class="lightbox" id="lightboxFig"></figure></div>
+
+<div class="modal" id="whoami" hidden>
+  <div class="modal__bg"></div>
+  <div class="modal__card who">
+    <span class="label">أهلاً فيك</span>
+    <h3 class="h3">مين معنا؟</h3>
+    <p class="muted">اختر اسمك عشان نخصص لك الموقع.</p>
+    <div class="who__grid" id="whoGrid"></div>
+  </div>
+</div>
+
+<div class="alarm" id="alarm" hidden>
+  <div class="alarm__card">
+    <div class="alarm__ring"><span></span><span></span><i></i></div>
+    <div class="label label--red">مباشر الآن</div>
+    <div class="alarm__call" id="alarmCall">يا رجال عِزوة</div>
+    <div class="alarm__title">انعقد المجلس</div>
+    <div class="alarm__sub" id="alarmSub"></div>
+    <div class="alarm__note" id="alarmNote"></div>
+    <div class="tiny" id="alarmMeta"></div>
+    <button class="btn btn--primary btn--lg" id="alarmOk">حاضر ✋</button>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status"></div>
+<div id="adminRoot"></div>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><symbol id="emblem" viewBox="0 0 100 100"><image href="assets/emblem.svg" width="100" height="100"/></symbol></defs></svg>
+</body>
+</html>

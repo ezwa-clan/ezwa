@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 316">
+  <!-- «عِزوة» بخط المسند الهندسي، من فوق لتحت: ع · ز · و · ت -->
+  <g fill="none" stroke="#d9b56c" stroke-width="6" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="10">
+    <path d="M40 10 L58 40 L40 70 L22 40 Z"/>
+    <path d="M22 84 H58 L22 144 H58 Z"/>
+    <path d="M40 162 L60 192 L40 222 L20 192 Z M40 152 V232"/>
+    <path d="M22 246 L58 306 M58 246 L22 306"/>
+  </g>
+</svg>

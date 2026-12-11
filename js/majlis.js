@@ -4,9 +4,9 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import * as A from './app.js?v=202612120156';
-import * as store from './store.js?v=202612120156';
-import { app as fbApp, sdk } from './fb.js?v=202612120156';
+import * as A from './app.js?v=202612120220';
+import * as store from './store.js?v=202612120220';
+import { app as fbApp, sdk } from './fb.js?v=202612120220';
 
 const { $, esc, toast } = A;
 const ICE = [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302', 'stun:stun2.l.google.com:19302'] }];
@@ -17,10 +17,13 @@ let S = null;
 // ── entry ────────────────────────────────────────────────
 export async function openMajlis() {
   if (S) return;
-  const m = store.getData()?.meeting || {};
+  let m = store.getData()?.meeting || {};
+  if (!m.active) { await store.refresh(); m = store.getData()?.meeting || {}; }
   if (!m.active) return toast('ما فيه مجلس منعقد الحين');
-  const me = A.me();
-  if (!A.LOGIN_IDS.includes(me)) { toast('صالة المجلس للأعضاء. ادخل باسمك أول'); return A.askWho(true); }
+  if (S) return;
+  const me = whoAmI();
+  const ready = !!(me && A.roomKey());
+  const founders = A.sortMembers(store.getData().members).filter(x => A.LOGIN_IDS.includes(x.id));
 
   const el = document.createElement('div');
   el.className = 'mj'; el.id = 'majlis';
@@ -41,8 +44,10 @@ export async function openMajlis() {
       <img src="assets/emblem.svg" alt="" width="64" height="64">
       <h2>صالة المجلس</h2>
       <p>${esc(m.title || 'المجلس منعقد')}${m.by ? ` · دعا له ${esc(m.by)}` : ''}</p>
-      ${A.roomKey() ? '' : `<input type="password" id="mjPw" class="who__in" placeholder="كلمة مرور الأعضاء" autocomplete="current-password">`}
-      <button class="btn btn--primary btn--lg" id="mjEnter">ادخل المجلس 🎙️</button>
+      ${ready ? `<div class="mj__wait">جاري الدخول…</div>` : `
+      ${me ? '' : `<div class="mj__who">${founders.map(x => `<button type="button" data-who="${esc(x.id)}">${esc(first(x.name))}</button>`).join('')}</div>`}
+      ${A.roomKey() ? '' : `<input type="password" id="mjPw" class="who__in" placeholder="كلمة مرور الأعضاء" autocomplete="current-password">`}`}
+      <button class="btn btn--primary btn--lg" id="mjEnter" ${ready ? 'hidden' : ''}>ادخل المجلس 🎙️</button>
       <small>بيطلب منك المتصفح إذن المايك عشان يسمعونك.</small>
       <button class="btn btn--ghost btn--sm" id="mjBack">رجوع</button>
     </div></div>`;
@@ -57,11 +62,27 @@ export async function openMajlis() {
   $('#mjBack').onclick = () => leave(true);
   $('#mjEnter').onclick = enter;
   $('#mjPw') && ($('#mjPw').onkeydown = e => { if (e.key === 'Enter') enter(); });
+  el.querySelectorAll('[data-who]').forEach(b => b.onclick = () => {
+    S.me = b.dataset.who; el.querySelectorAll('[data-who]').forEach(x => x.classList.toggle('on', x === b));
+  });
+  if (location.hash !== '#majlis') history.replaceState(null, '', '#majlis');
+  if (ready) enter();
+}
+
+// مين أنا: العضو المسجّل، أو الأدمن الداخل في لوحة الإدارة
+function whoAmI() {
+  const id = A.me();
+  if (A.LOGIN_IDS.includes(id)) return id;
+  if (!A.isAuthed()) return '';
+  const an = localStorage.getItem('ezwa_admin_name') || '';
+  const m = an && store.getData().members.find(x => x.name === an && A.LOGIN_IDS.includes(x.id));
+  return m ? m.id : '';
 }
 
 async function enter() {
   const btn = $('#mjEnter');
   const pw = $('#mjPw');
+  if (!S.me) return toast('اختر اسمك');
   if (pw) {
     if (!(await A.checkPass(pw.value))) { pw.value = ''; return toast('كلمة المرور غلط'); }
     await A.saveRoomKey(pw.value); A.markAuthed();
@@ -78,6 +99,8 @@ async function enter() {
   }
   try { await connect(); }
   catch (e) { console.error(e); toast('⚠️ ما قدرنا ندخل المجلس، تأكد من النت وحاول مرة ثانية'); return leave(true); }
+  if (!A.LOGIN_IDS.includes(A.me())) { localStorage.setItem('ezwa_me', S.me); A.updateMe?.(); }
+  S.members.forEach((M, id) => { M.labelSet = false; setPresent(id, id === S.me, S.muted); });
   $('#mjGate').hidden = true; $('#mjBar').hidden = false;
   $('#mjMic').onclick = toggleMic; $('#mjLeave').onclick = () => leave(true);
   drawBar(); setPresent(S.me, true);

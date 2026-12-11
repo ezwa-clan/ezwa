@@ -1,8 +1,8 @@
-import * as store from './store.js?v=202612120156';
-import * as A from './app.js?v=202612120156';
-import { openAdmin } from './admin.js?v=202612120156';
-import CONFIG from './config.js?v=202612120156';
-import { initDaily, dayOf } from './daily.js?v=202612120156';
+import * as store from './store.js?v=202612120220';
+import * as A from './app.js?v=202612120220';
+import { openAdmin } from './admin.js?v=202612120220';
+import CONFIG from './config.js?v=202612120220';
+import { initDaily, dayOf } from './daily.js?v=202612120220';
 
 const { $, $$ } = A;
 
@@ -15,7 +15,7 @@ const { $, $$ } = A;
   bindUI();
 
   // 3D emblem — loaded after the page is ready, never blocks it
-  import('./scene.js?v=202612120156').then(m => m.initEmblem($('#emblem3d'))).catch(() => {
+  import('./scene.js?v=202612120220').then(m => m.initEmblem($('#emblem3d'))).catch(() => {
     $('#emblem3d').hidden = true; $('.hero__fallback').hidden = false;
   });
 
@@ -33,7 +33,7 @@ const { $, $$ } = A;
   if (location.hash === '#majlis') setTimeout(openMajlis, 1400);
 })();
 
-const openMajlis = () => import('./majlis.js?v=202612120156').then(m => m.openMajlis()).catch(e => { console.error(e); A.toast('⚠️ ما قدرنا نفتح صالة المجلس'); });
+const openMajlis = () => import('./majlis.js?v=202612120220').then(m => m.openMajlis()).catch(e => { console.error(e); A.toast('⚠️ ما قدرنا نفتح صالة المجلس'); });
 const keyOf = d => JSON.stringify({ ...d, meeting: 0, nextMeeting: 0 });
 
 function bindUI() {

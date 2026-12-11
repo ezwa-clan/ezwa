@@ -1,6 +1,6 @@
 // طلبات الانضمام (من صفحة التقديم) — يقرأها الأدمن فقط بعد الدخول بحساب Google
-import CONFIG from './config.js?v=202612120156';
-import { app as fbApp, sdk } from './fb.js?v=202612120156';
+import CONFIG from './config.js?v=202612120220';
+import { app as fbApp, sdk } from './fb.js?v=202612120220';
 
 const FB = CONFIG.firebase || {};
 const BASE = () => `https://firestore.googleapis.com/v1/projects/${FB.projectId}/databases/(default)/documents/applications`;

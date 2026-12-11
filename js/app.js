@@ -1,5 +1,5 @@
 // Page rendering + member features (no sound, no heavy libs)
-import { img, getData } from './store.js?v=202612120156';
+import { img, getData } from './store.js?v=202612120220';
 
 export const $ = (s, r = document) => r.querySelector(s);
 export const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -262,8 +262,7 @@ export function showAlarm(m) {
   $('#alarmSub').textContent = m.title || '';
   $('#alarmNote').textContent = m.note || '';
   $('#alarmMeta').textContent = [m.by ? `دعا له: ${m.by}` : '', m.startedAt ? fmtTime(m.startedAt) : ''].filter(Boolean).join(' · ');
-  $('#alarmEnter').hidden = !LOGIN_IDS.includes(me());
-  $('#alarmOk').textContent = LOGIN_IDS.includes(me()) ? 'لاحقاً' : 'حاضر ✋';
+  $('#alarmOk').textContent = 'لاحقاً';
   $('#alarm').hidden = false;
   navigator.vibrate?.([200, 100, 200]);
 }
@@ -277,16 +276,17 @@ function flashTitle(on) {
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden) flashTitle(false); });
 
+const openRoom = () => document.dispatchEvent(new Event('open-majlis'));
 export function checkMeeting(d) {
   const m = d.meeting || {}, nx = d.nextMeeting || {};
   const pill = $('#meetPill'), box = $('#meetBox'), banner = $('#liveBanner'), dot = $('#meetDot');
   clearInterval(cdT); pill.classList.remove('is-live', 'is-next');
   if (m.active) {
-    pill.hidden = false; pill.classList.add('is-live'); pill.textContent = 'اجتماع الآن'; pill.onclick = () => showAlarm(m);
-    banner.hidden = false; banner.textContent = `المجلس منعقد الآن — ${m.title || 'حيّاكم'}`; banner.onclick = () => showAlarm(m);
+    pill.hidden = false; pill.classList.add('is-live'); pill.textContent = 'اجتماع الآن 🎙️'; pill.onclick = openRoom;
+    banner.hidden = false; banner.textContent = `المجلس منعقد الآن — ${m.title || 'حيّاكم'}`; banner.onclick = openRoom;
     box.classList.add('is-live'); dot.className = 'dot dot--live'; $('#meetLabel').textContent = 'مباشر';
     $('#meetTitle').textContent = 'المجلس منعقد الآن'; $('#meetSub').textContent = m.title || 'حيّاكم';
-    $('#reopenMeet').hidden = false; $('#reopenMeet').onclick = () => showAlarm(m);
+    $('#reopenMeet').hidden = false; $('#reopenMeet').textContent = 'ادخل المجلس 🎙️'; $('#reopenMeet').onclick = openRoom;
     $('#countdown').hidden = true;
     if (localStorage.getItem('ezwa_seen_meeting') !== m.id) {
       localStorage.setItem('ezwa_seen_meeting', m.id);

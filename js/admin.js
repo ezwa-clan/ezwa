@@ -1,9 +1,9 @@
 // لوحة الإدارة — فهد وفيصل فقط
-import CONFIG from './config.js?v=202612120156';
-import * as store from './store.js?v=202612120156';
-import { $, $$, esc, toast, TIER, sortMembers, checkPass, isAuthed, markAuthed, saveRoomKey } from './app.js?v=202612120156';
-import * as daily from './daily.js?v=202612120156';
-import * as apps from './apps.js?v=202612120156';
+import CONFIG from './config.js?v=202612120220';
+import * as store from './store.js?v=202612120220';
+import { $, $$, esc, toast, TIER, sortMembers, checkPass, isAuthed, markAuthed, saveRoomKey } from './app.js?v=202612120220';
+import * as daily from './daily.js?v=202612120220';
+import * as apps from './apps.js?v=202612120220';
 
 const root = () => $('#adminRoot');
 let tab = 'meet';

@@ -284,7 +284,7 @@
     }
   ],
   "meeting": {
-    "active": true,
+    "active": false,
     "id": "mmxjkszlv",
     "title": "اجتماع المجلس",
     "note": "",

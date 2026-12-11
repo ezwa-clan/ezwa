@@ -284,12 +284,12 @@
     }
   ],
   "meeting": {
-    "active": false,
-    "id": "",
-    "title": "",
+    "active": true,
+    "id": "mmxjkszlv",
+    "title": "اجتماع المجلس",
     "note": "",
-    "by": "",
-    "startedAt": null
+    "by": "فهد آل كنّاد",
+    "startedAt": "2026-12-11T22:47:09.379Z"
   },
   "nextMeeting": {
     "at": null,

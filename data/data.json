@@ -284,12 +284,12 @@
     }
   ],
   "meeting": {
-    "active": false,
-    "id": "mmxjm2l4t",
-    "title": "اجتماع طارى هيا ياعوال اعجلو",
+    "active": true,
+    "id": "mmxjm2z3w",
+    "title": "اجتماع المجلس",
     "note": "",
     "by": "فهد آل كنّاد",
-    "startedAt": "2026-12-11T23:22:36.797Z"
+    "startedAt": "2026-12-11T23:22:54.908Z"
   },
   "nextMeeting": {
     "at": null,

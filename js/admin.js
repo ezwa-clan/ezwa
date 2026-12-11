@@ -1,9 +1,9 @@
 // لوحة الإدارة — فهد وفيصل فقط
-import CONFIG from './config.js?v=202612101935';
-import * as store from './store.js?v=202612101935';
-import { $, $$, esc, toast, TIER, sortMembers, checkPass, isAuthed, markAuthed } from './app.js?v=202612101935';
-import * as daily from './daily.js?v=202612101935';
-import * as apps from './apps.js?v=202612101935';
+import CONFIG from './config.js?v=202612120145';
+import * as store from './store.js?v=202612120145';
+import { $, $$, esc, toast, TIER, sortMembers, checkPass, isAuthed, markAuthed } from './app.js?v=202612120145';
+import * as daily from './daily.js?v=202612120145';
+import * as apps from './apps.js?v=202612120145';
 
 const root = () => $('#adminRoot');
 let tab = 'meet';
@@ -23,6 +23,7 @@ function close() {
   if (location.hash === '#admin') history.replaceState(null, '', location.pathname);
 }
 
+let tokenChecked = false;
 async function busy(fn, okMsg) {
   const b = document.createElement('div'); b.className = 'adm__busy'; b.innerHTML = '<span>جاري الحفظ…</span>';
   document.body.appendChild(b);
@@ -50,6 +51,10 @@ function draw() {
   </div>`;
   $$('[data-tab]', root()).forEach(b => b.onclick = () => { tab = b.dataset.tab; editing = null; draw(); });
   $('[data-x]', root()).onclick = close;
+  if (store.LIVE && !tokenChecked) {
+    tokenChecked = true;
+    store.verifyToken(store.getToken()).then(v => { if (!v.ok) { store.setToken(''); toast('⚠️ ' + v.reason, 9000); draw(); } }).catch(() => { tokenChecked = false; });
+  }
   ({ meet: drawMeet, daily: drawDaily, apps: drawApps, members: drawMembers, stories: drawStories, shots: drawShots, settings: drawSettings })[tab]();
 }
 

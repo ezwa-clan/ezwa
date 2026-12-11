@@ -1,6 +1,6 @@
 // Data layer. LIVE = saved in your GitHub repo (everyone sees it).
 // DEMO = no repo configured yet → saved in this browser only, for trying the admin panel.
-import CONFIG from './config.js?v=202612101935';
+import CONFIG from './config.js?v=202612120145';
 
 export const LIVE = !!(CONFIG.owner && CONFIG.repo);
 const DEMO_KEY = 'ezwa_demo_data';
@@ -62,8 +62,22 @@ export async function verifyToken(token) {
   });
   if (!r.ok) return { ok: false, reason: r.status === 404 ? 'المستودع غير موجود أو المفتاح ما له صلاحية عليه' : 'المفتاح غير صحيح' };
   const j = await r.json();
-  if (!j.permissions?.push) return { ok: false, reason: 'المفتاح ما عنده صلاحية الكتابة (Contents: Read and write)' };
+  if (!j.permissions?.push) return { ok: false, reason: NO_WRITE };
+  // فحص كتابة حقيقي بدون ما يتغير شي: نرسل حفظ ببصمة غلط. 409 = يقدر يكتب، 403 = ما يقدر
+  const p = await fetch(`${API}/repos/${CONFIG.owner}/${CONFIG.repo}/contents/data/data.json`, {
+    method: 'PUT', headers: { Authorization: `Bearer ${token}`, Accept: 'application/vnd.github+json' },
+    body: JSON.stringify({ message: 'check', content: 'e30=', sha: '0'.repeat(40), branch: CONFIG.branch || 'main' })
+  });
+  if (p.status === 403 || p.status === 404) return { ok: false, reason: NO_WRITE };
+  if (p.status === 401) return { ok: false, reason: 'المفتاح غير صحيح أو منتهي' };
   return { ok: true };
+}
+const NO_WRITE = 'المفتاح يقرأ بس وما يقدر يحفظ. سوّ مفتاح جديد على مستودع ezwa وخلّ Contents على Read and write';
+async function why(res, what) {
+  if (res.status === 401) return new Error('المفتاح غير صحيح أو انتهى. ادخل من تبويب الربط وحط مفتاح جديد');
+  if (res.status === 403 || res.status === 404) return new Error(NO_WRITE);
+  let m = ''; try { m = (await res.json()).message || ''; } catch (e) {}
+  return new Error(`${what} (${res.status}${m ? ': ' + m : ''})`);
 }
 
 const b64enc = str => { const b = new TextEncoder().encode(str); let s = ''; for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode.apply(null, b.subarray(i, i + 0x8000)); return btoa(s); };
@@ -78,13 +92,13 @@ export async function commit(mutate, message = 'تحديث طلق') {
   const branch = CONFIG.branch || 'main';
   for (let attempt = 0; attempt < 4; attempt++) {
     const g = await gh('GET', `contents/data/data.json?ref=${branch}&t=${Date.now()}`);
-    if (!g.ok) throw new Error('تعذّر قراءة البيانات (' + g.status + ')');
+    if (!g.ok) throw await why(g, 'تعذّر قراءة البيانات');
     const f = await g.json();
     const cur = JSON.parse(b64dec(f.content));
     mutate(cur);
     const p = await gh('PUT', 'contents/data/data.json', { message, content: b64enc(JSON.stringify(cur, null, 2) + '\n'), sha: f.sha, branch });
     if (p.ok) { data = cur; emit(); return; }
-    if (p.status !== 409 && p.status !== 422) throw new Error('تعذّر الحفظ (' + p.status + ')');
+    if (p.status !== 409 && p.status !== 422) throw await why(p, 'تعذّر الحفظ');
     await new Promise(r => setTimeout(r, 600));
   }
   throw new Error('تعذّر الحفظ، حاول مرة ثانية');
@@ -102,7 +116,7 @@ export async function uploadImage(file, maxW = 1000) {
   if (!LIVE) return out;
   const path = `assets/uploads/${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}.jpg`;
   const p = await gh('PUT', `contents/${path}`, { message: 'صورة جديدة', content: out.split(',')[1], branch: CONFIG.branch || 'main' });
-  if (!p.ok) throw new Error('تعذّر رفع الصورة (' + p.status + ')');
+  if (!p.ok) throw await why(p, 'تعذّر رفع الصورة');
   pendingImages.set(path, out);
   return path;
 }

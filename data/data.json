@@ -284,12 +284,12 @@
     }
   ],
   "meeting": {
-    "active": false,
-    "id": "mmxjku314",
-    "title": "come",
-    "note": "",
+    "active": true,
+    "id": "mmxjlszg8",
+    "title": "اجتماع طارى هيا ياعوال اعجلو",
+    "note": "الكل يدخل خلال 5 دقايق!",
     "by": "فهد آل كنّاد",
-    "startedAt": "2026-12-11T22:48:00.472Z"
+    "startedAt": "2026-12-11T23:15:08.792Z"
   },
   "nextMeeting": {
     "at": null,

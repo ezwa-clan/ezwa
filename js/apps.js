@@ -1,16 +1,15 @@
 // طلبات الانضمام (من صفحة التقديم) — يقرأها الأدمن فقط بعد الدخول بحساب Google
-import CONFIG from './config.js?v=202612120145';
+import CONFIG from './config.js?v=202612120156';
+import { app as fbApp, sdk } from './fb.js?v=202612120156';
 
 const FB = CONFIG.firebase || {};
-const SDK = 'https://www.gstatic.com/firebasejs/10.12.2/';
 const BASE = () => `https://firestore.googleapis.com/v1/projects/${FB.projectId}/databases/(default)/documents/applications`;
 let authP = null;
 
 async function auth() {
   if (!authP) authP = (async () => {
-    const [{ initializeApp }, A] = await Promise.all([import(SDK + 'firebase-app.js'), import(SDK + 'firebase-auth.js')]);
-    const app = initializeApp({ apiKey: FB.apiKey, authDomain: FB.authDomain || `${FB.projectId}.firebaseapp.com`, projectId: FB.projectId });
-    const a = A.getAuth(app);
+    const [fa, A] = await Promise.all([fbApp(), sdk('auth')]);
+    const a = A.getAuth(fa);
     await new Promise(r => { const off = A.onAuthStateChanged(a, () => { off(); r(); }); });
     return { a, A };
   })();

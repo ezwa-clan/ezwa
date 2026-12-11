@@ -1,5 +1,5 @@
 // Page rendering + member features (no sound, no heavy libs)
-import { img, getData } from './store.js?v=202612120145';
+import { img, getData } from './store.js?v=202612120156';
 
 export const $ = (s, r = document) => r.querySelector(s);
 export const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -27,6 +27,12 @@ export async function checkPass(pw) {
 }
 export const isAuthed = () => localStorage.getItem(AUTH_KEY) === PASS_HASH;
 export const markAuthed = () => localStorage.setItem(AUTH_KEY, PASS_HASH);
+// مفتاح صالة المجلس: مشتق من كلمة المرور، يتحفظ وقت الدخول بس
+export const roomKey = () => localStorage.getItem('talq_rk') || '';
+export async function saveRoomKey(pw) {
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('talq-room-v1:' + pw));
+  localStorage.setItem('talq_rk', [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join(''));
+}
 export function logoutMember() { localStorage.removeItem(AUTH_KEY); localStorage.removeItem('ezwa_me'); }
 
 // الحسابات: فهد وفيصل وعمر فقط. أي عضو ثاني اسمه في القائمة بس، ويدخل كضيف.
@@ -64,7 +70,7 @@ export function askWho(force = false) {
       </div>`;
     const pw = $('#whoPw'); pw.focus();
     const go = async () => {
-      if (await checkPass(pw.value)) { markAuthed(); toast(`حيّاك يا ${first(m.name)}`); choose(id); }
+      if (await checkPass(pw.value)) { markAuthed(); await saveRoomKey(pw.value); toast(`حيّاك يا ${first(m.name)}`); choose(id); }
       else { pw.value = ''; pw.classList.remove('shake'); void pw.offsetWidth; pw.classList.add('shake'); toast('كلمة المرور غلط'); }
     };
     $('#whoGo').onclick = go;
@@ -256,6 +262,8 @@ export function showAlarm(m) {
   $('#alarmSub').textContent = m.title || '';
   $('#alarmNote').textContent = m.note || '';
   $('#alarmMeta').textContent = [m.by ? `دعا له: ${m.by}` : '', m.startedAt ? fmtTime(m.startedAt) : ''].filter(Boolean).join(' · ');
+  $('#alarmEnter').hidden = !LOGIN_IDS.includes(me());
+  $('#alarmOk').textContent = LOGIN_IDS.includes(me()) ? 'لاحقاً' : 'حاضر ✋';
   $('#alarm').hidden = false;
   navigator.vibrate?.([200, 100, 200]);
 }

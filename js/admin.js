@@ -1,9 +1,9 @@
 // لوحة الإدارة — فهد وفيصل فقط
-import CONFIG from './config.js?v=202612120145';
-import * as store from './store.js?v=202612120145';
-import { $, $$, esc, toast, TIER, sortMembers, checkPass, isAuthed, markAuthed } from './app.js?v=202612120145';
-import * as daily from './daily.js?v=202612120145';
-import * as apps from './apps.js?v=202612120145';
+import CONFIG from './config.js?v=202612120156';
+import * as store from './store.js?v=202612120156';
+import { $, $$, esc, toast, TIER, sortMembers, checkPass, isAuthed, markAuthed, saveRoomKey } from './app.js?v=202612120156';
+import * as daily from './daily.js?v=202612120156';
+import * as apps from './apps.js?v=202612120156';
 
 const root = () => $('#adminRoot');
 let tab = 'meet';
@@ -83,7 +83,7 @@ function drawLogin() {
   $('#go').onclick = async () => {
     const name = $('#an').value;
     if (!(await checkPass($('#apw').value))) { $('#apw').value = ''; return toast('كلمة المرور غلط'); }
-    markAuthed();
+    markAuthed(); await saveRoomKey($('#apw').value);
     if (store.LIVE) {
       const t = $('#tk').value.trim(); if (!t) return toast('الصق المفتاح أول');
       const ok = await busy(async () => { const v = await store.verifyToken(t); if (!v.ok) throw new Error(v.reason); store.setToken(t); });
@@ -96,6 +96,7 @@ function drawLogin() {
 }
 
 // ── meeting ──────────────────────────────────────────────
+function goMajlis() { close(); document.dispatchEvent(new Event('open-majlis')); }
 function drawMeet() {
   const d = store.getData(), m = d.meeting || {}, nx = d.nextMeeting || {};
   const localDT = nx.at ? new Date(new Date(nx.at).getTime() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16) : '';
@@ -104,6 +105,7 @@ function drawMeet() {
     <p class="adm__p">لما تعقد اجتماع، يطلع عند كل الأعضاء تنبيه بشاشة كاملة وصوت، وإشعار للي فعّلوا التنبيهات.</p>
     ${m.active ? `
       <div class="adm__live"><i></i><div class="grow"><b style="font-family:var(--f-kufi);font-size:18px">المجلس منعقد الآن</b><br><small style="color:var(--muted)">${esc(m.title || '')} · دعا له ${esc(m.by || '')}</small></div>
+      <button class="btn btn--primary btn--sm" id="goM">ادخل الصالة 🎙️</button>
       <button class="btn btn--ghost btn--sm" id="endM">إنهاء الاجتماع</button></div>` : `
       <div class="adm__card"><h4>اعقد اجتماع الآن</h4>
         <div class="fld"><label>عنوان الاجتماع</label><input id="mt" placeholder="مثال: اجتماع طارئ للمجلس"></div>
@@ -122,8 +124,9 @@ function drawMeet() {
   const by = adminName();
   $('#startM') && ($('#startM').onclick = async () => {
     const title = $('#mt').value.trim() || 'اجتماع المجلس', note = $('#mn').value.trim();
-    if (await busy(() => store.commit(d => { d.meeting = { active: true, id: 'm' + Date.now().toString(36), title, note, by, startedAt: new Date().toISOString() }; }, '🔴 اجتماع: ' + title), 'تم عقد المجلس')) drawMeet();
+    if (await busy(() => store.commit(d => { d.meeting = { active: true, id: 'm' + Date.now().toString(36), title, note, by, startedAt: new Date().toISOString() }; }, '🔴 اجتماع: ' + title), 'تم عقد المجلس')) { drawMeet(); goMajlis(); }
   });
+  $('#goM') && ($('#goM').onclick = goMajlis);
   $('#endM') && ($('#endM').onclick = async () => {
     if (await busy(() => store.commit(d => { d.meeting = { ...d.meeting, active: false }; }, 'إنهاء الاجتماع'), 'تم إنهاء الاجتماع')) drawMeet();
   });

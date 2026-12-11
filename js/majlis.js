@@ -4,9 +4,9 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import * as A from './app.js?v=202612120220';
-import * as store from './store.js?v=202612120220';
-import { app as fbApp, sdk } from './fb.js?v=202612120220';
+import * as A from './app.js?v=202612120223';
+import * as store from './store.js?v=202612120223';
+import { app as fbApp, sdk } from './fb.js?v=202612120223';
 
 const { $, esc, toast } = A;
 const ICE = [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302', 'stun:stun2.l.google.com:19302'] }];
@@ -22,8 +22,8 @@ export async function openMajlis() {
   if (!m.active) return toast('ما فيه مجلس منعقد الحين');
   if (S) return;
   const me = whoAmI();
-  const ready = !!(me && A.roomKey());
-  const founders = A.sortMembers(store.getData().members).filter(x => A.LOGIN_IDS.includes(x.id));
+  const ready = !!me;
+  const gname = localStorage.getItem('talq_guest_name') || '';
 
   const el = document.createElement('div');
   el.className = 'mj'; el.id = 'majlis';
@@ -45,8 +45,7 @@ export async function openMajlis() {
       <h2>صالة المجلس</h2>
       <p>${esc(m.title || 'المجلس منعقد')}${m.by ? ` · دعا له ${esc(m.by)}` : ''}</p>
       ${ready ? `<div class="mj__wait">جاري الدخول…</div>` : `
-      ${me ? '' : `<div class="mj__who">${founders.map(x => `<button type="button" data-who="${esc(x.id)}">${esc(first(x.name))}</button>`).join('')}</div>`}
-      ${A.roomKey() ? '' : `<input type="password" id="mjPw" class="who__in" placeholder="كلمة مرور الأعضاء" autocomplete="current-password">`}`}
+      <input type="text" id="mjName" class="who__in" placeholder="اكتب اسمك" maxlength="20" value="${esc(gname)}" autocomplete="nickname">`}
       <button class="btn btn--primary btn--lg" id="mjEnter" ${ready ? 'hidden' : ''}>ادخل المجلس 🎙️</button>
       <small>بيطلب منك المتصفح إذن المايك عشان يسمعونك.</small>
       <button class="btn btn--ghost btn--sm" id="mjBack">رجوع</button>
@@ -61,10 +60,7 @@ export async function openMajlis() {
 
   $('#mjBack').onclick = () => leave(true);
   $('#mjEnter').onclick = enter;
-  $('#mjPw') && ($('#mjPw').onkeydown = e => { if (e.key === 'Enter') enter(); });
-  el.querySelectorAll('[data-who]').forEach(b => b.onclick = () => {
-    S.me = b.dataset.who; el.querySelectorAll('[data-who]').forEach(x => x.classList.toggle('on', x === b));
-  });
+  $('#mjName') && ($('#mjName').onkeydown = e => { if (e.key === 'Enter') enter(); });
   if (location.hash !== '#majlis') history.replaceState(null, '', '#majlis');
   if (ready) enter();
 }
@@ -81,11 +77,12 @@ function whoAmI() {
 
 async function enter() {
   const btn = $('#mjEnter');
-  const pw = $('#mjPw');
-  if (!S.me) return toast('اختر اسمك');
-  if (pw) {
-    if (!(await A.checkPass(pw.value))) { pw.value = ''; return toast('كلمة المرور غلط'); }
-    await A.saveRoomKey(pw.value); A.markAuthed();
+  const nm = $('#mjName');
+  if (nm) {
+    const n = nm.value.replace(/\s+/g, ' ').trim().slice(0, 20);
+    if (!n) { nm.focus(); return toast('اكتب اسمك عشان يعرفونك'); }
+    localStorage.setItem('talq_guest_name', n);
+    S.me = 'g~' + n;
   }
   btn.disabled = true; btn.textContent = 'جاري الدخول…';
   S.ctx = new (window.AudioContext || window.webkitAudioContext)();
@@ -99,8 +96,7 @@ async function enter() {
   }
   try { await connect(); }
   catch (e) { console.error(e); toast('⚠️ ما قدرنا ندخل المجلس، تأكد من النت وحاول مرة ثانية'); return leave(true); }
-  if (!A.LOGIN_IDS.includes(A.me())) { localStorage.setItem('ezwa_me', S.me); A.updateMe?.(); }
-  S.members.forEach((M, id) => { M.labelSet = false; setPresent(id, id === S.me, S.muted); });
+  S.joined = true; refreshPresence();
   $('#mjGate').hidden = true; $('#mjBar').hidden = false;
   $('#mjMic').onclick = toggleMic; $('#mjLeave').onclick = () => leave(true);
   drawBar(); setPresent(S.me, true);
@@ -111,8 +107,8 @@ async function enter() {
 async function connect() {
   const [fa, F] = await Promise.all([fbApp(), sdk('firestore')]);
   const db = F.getFirestore(fa);
-  const room = A.roomKey().slice(0, 32) + '_' + S.meetingId;
-  const pid = S.me + '-' + Math.random().toString(36).slice(2, 9);
+  const room = (await sha('talq-room-open-v1:' + S.meetingId)).slice(0, 32) + '_' + S.meetingId;
+  const pid = (S.me.startsWith('g~') ? 'g' : S.me) + '-' + Math.random().toString(36).slice(2, 9);
   const peersCol = F.collection(db, 'rooms', room, 'peers'), sigCol = F.collection(db, 'rooms', room, 'signals');
   const myDoc = F.doc(peersCol, pid);
   Object.assign(S, { F, pid, myDoc, sigCol });
@@ -226,8 +222,12 @@ function netMsg(t) { const n = $('#mjNet'); if (!n) return; n.hidden = !t; n.tex
 
 function refreshPresence() {
   if (!S) return;
-  const here = new Map([[S.me, { muted: S.muted }]]);
-  S.peers.forEach(v => { if (!here.has(v.member) || !v.muted) here.set(v.member, { muted: !!v.muted }); });
+  const here = new Map(S.joined ? [[S.me, { muted: S.muted }]] : []);
+  S.peers.forEach(v => { if (v.member && (!here.has(v.member) || !v.muted)) here.set(v.member, { muted: !!v.muted }); });
+  let moved = false;
+  here.forEach((v, id) => { if (!S.members.has(id) && id.startsWith('g~')) { addSeat(id, id.slice(2), null); moved = true; } });
+  S.members.forEach((M, id) => { if (M.guest && !here.has(id)) { removeSeat(id); moved = true; } });
+  if (moved) layout();
   S.members.forEach((M, id) => setPresent(id, here.has(id), here.get(id)?.muted));
   const c = $('#mjCount'); if (c) c.textContent = `${here.size} في المجلس`;
 }
@@ -274,7 +274,8 @@ function tickTime() {
 }
 
 // ── 3D hall ──────────────────────────────────────────────
-const nameOf = id => (store.getData().members.find(m => m.id === id) || {}).name || id;
+const nameOf = id => id.startsWith('g~') ? id.slice(2) : (store.getData().members.find(m => m.id === id) || {}).name || id;
+async function sha(t) { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join(''); }
 
 function buildScene(canvas) {
   const r = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
@@ -398,30 +399,48 @@ function buildScene(canvas) {
 }
 
 function seatMembers() {
-  const list = A.sortMembers(store.getData().members).filter(m => A.LOGIN_IDS.includes(m.id));
-  const { seats, gold } = S.view, n = list.length;
-  const fabric = new THREE.MeshStandardMaterial({ color: '#5a1616', roughness: .9 });
-  list.forEach((m, k) => {
-    const a = Math.PI / 2 + (k - (n - 1) / 2) * (Math.PI * 2 / Math.max(n, 5)) * 1.25;
-    const x = Math.cos(a) * 5.4, z = Math.sin(a) * 5.4;
-    const seat = new THREE.Group(); seat.position.set(x, 0, z); seat.lookAt(0, 0, 0);
-    const base = new THREE.Mesh(new THREE.BoxGeometry(1.9, .42, 1.3), fabric); base.position.y = .21; base.castShadow = true;
-    const back = new THREE.Mesh(new THREE.BoxGeometry(1.9, 1.1, .35), fabric); back.position.set(0, .75, -.6); back.castShadow = true;
-    const trim = new THREE.Mesh(new THREE.BoxGeometry(1.94, .05, 1.34), gold); trim.position.y = .43;
-    seat.add(base, back, trim); seats.add(seat);
+  A.sortMembers(store.getData().members).filter(m => A.LOGIN_IDS.includes(m.id)).forEach(m => addSeat(m.id, first(m.name), m));
+  layout();
+}
 
-    const av = new THREE.Group(); av.position.set(x * .97, 2.55, z * .97);
-    const discMat = new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true });
-    const disc = new THREE.Mesh(new THREE.CircleGeometry(.72, 64), discMat);
-    const frame = new THREE.Mesh(new THREE.TorusGeometry(.74, .045, 12, 96), gold);
-    const ring = new THREE.Mesh(new THREE.TorusGeometry(.9, .05, 12, 96), new THREE.MeshBasicMaterial({ color: '#4ade80', transparent: true, opacity: 0 }));
-    const label = new THREE.Sprite(new THREE.SpriteMaterial({ transparent: true, depthWrite: false }));
-    label.position.y = -1.12; label.scale.set(2.6, .65, 1);
-    av.add(disc, frame, ring, label); seats.add(av);
-    const M = { id: m.id, name: first(m.name), av, disc, discMat, ring, label, present: false, muted: false, lv: 0, k };
-    S.members.set(m.id, M);
-    photoTexture(m).then(t => { discMat.map = t; discMat.needsUpdate = true; });
-    setPresent(m.id, false);
+let fabricMat = null;
+function addSeat(key, name, member) {
+  const { seats, gold } = S.view;
+  fabricMat = fabricMat || new THREE.MeshStandardMaterial({ color: '#5a1616', roughness: .9 });
+  const guestMat = member ? fabricMat : new THREE.MeshStandardMaterial({ color: '#2c3a4a', roughness: .9 });
+  const seat = new THREE.Group();
+  const base = new THREE.Mesh(new THREE.BoxGeometry(1.9, .42, 1.3), guestMat); base.position.y = .21; base.castShadow = true;
+  const back = new THREE.Mesh(new THREE.BoxGeometry(1.9, 1.1, .35), guestMat); back.position.set(0, .75, -.6); back.castShadow = true;
+  const trim = new THREE.Mesh(new THREE.BoxGeometry(1.94, .05, 1.34), gold); trim.position.y = .43;
+  seat.add(base, back, trim); seats.add(seat);
+  const av = new THREE.Group();
+  const discMat = new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true });
+  const disc = new THREE.Mesh(new THREE.CircleGeometry(.72, 64), discMat);
+  const frame = new THREE.Mesh(new THREE.TorusGeometry(.74, .045, 12, 96), gold);
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(.9, .05, 12, 96), new THREE.MeshBasicMaterial({ color: '#4ade80', transparent: true, opacity: 0 }));
+  const label = new THREE.Sprite(new THREE.SpriteMaterial({ transparent: true, depthWrite: false }));
+  label.position.y = -1.12; label.scale.set(2.6, .65, 1);
+  av.add(disc, frame, ring, label); seats.add(av);
+  const M = { id: key, name, guest: !member, seat, av, disc, discMat, ring, label, present: false, muted: false, lv: 0, k: S.members.size };
+  S.members.set(key, M);
+  photoTexture(member || { name }).then(t => { if (S?.members.get(key) === M) { discMat.map = t; discMat.needsUpdate = true; } else t.dispose(); });
+  setPresent(key, false);
+}
+
+function removeSeat(key) {
+  const M = S.members.get(key); if (!M) return;
+  [M.seat, M.av].forEach(g => { S.view.seats.remove(g); g.traverse(o => { o.geometry?.dispose(); if (o.material && o.material !== fabricMat && o.material !== S.view.gold) { o.material.map?.dispose(); o.material.dispose(); } }); });
+  S.members.delete(key);
+}
+
+function layout() {
+  const list = [...S.members.values()], n = list.length;
+  const step = n <= 4 ? (Math.PI * 2 / 5) * 1.25 : Math.PI * 2 / n;
+  const R = Math.max(5.4, n * .78);
+  list.forEach((M, k) => {
+    const a = Math.PI / 2 + (k - (n - 1) / 2) * step, x = Math.cos(a) * R, z = Math.sin(a) * R;
+    M.seat.position.set(x, 0, z); M.seat.lookAt(0, 0, 0);
+    M.av.position.set(x * .97, 2.55, z * .97);
   });
 }
 

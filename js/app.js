@@ -1,5 +1,5 @@
 // Page rendering + member features (no sound, no heavy libs)
-import { img, getData } from './store.js?v=202612122328';
+import { img, getData } from './store.js?v=202612130014';
 
 export const $ = (s, r = document) => r.querySelector(s);
 export const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -25,15 +25,18 @@ export async function checkPass(pw) {
   const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('talq-salt-v1:' + pw));
   return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('') === PASS_HASH;
 }
-export const isAuthed = () => localStorage.getItem(AUTH_KEY) === PASS_HASH;
+export const isAuthed = () => localStorage.getItem(AUTH_KEY) === PASS_HASH && !!localStorage.getItem('talq_mk');
 export const markAuthed = () => localStorage.setItem(AUTH_KEY, PASS_HASH);
 // مفتاح صالة المجلس: مشتق من كلمة المرور، يتحفظ وقت الدخول بس
 export const roomKey = () => localStorage.getItem('talq_rk') || '';
+const hex = async t => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)))].map(b => b.toString(16).padStart(2, '0')).join('');
+// يحفظ مفتاح الصالة + "إثبات العضو" (Firebase يتأكد منه عند دخول المجلس وحفظ نتائج التحدي)
 export async function saveRoomKey(pw) {
-  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('talq-room-v1:' + pw));
-  localStorage.setItem('talq_rk', [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join(''));
+  localStorage.setItem('talq_rk', await hex('talq-room-v1:' + pw));
+  localStorage.setItem('talq_mk', await hex('talq-admin-v1:' + pw));
 }
-export function logoutMember() { localStorage.removeItem(AUTH_KEY); localStorage.removeItem('ezwa_me'); }
+export const memberKey = () => localStorage.getItem('talq_mk') || '';
+export function logoutMember() { localStorage.removeItem(AUTH_KEY); localStorage.removeItem('ezwa_me'); localStorage.removeItem('talq_mk'); }
 
 // الحسابات: فهد وفيصل وعمر فقط. أي عضو ثاني اسمه في القائمة بس، ويدخل كضيف.
 export const LOGIN_IDS = ['fahad', 'faisal', 'omar'];

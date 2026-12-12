@@ -1,8 +1,8 @@
 // Data layer: بيانات الموقع في Firebase (site/main) وتتحدث عند الكل فوراً.
 // الحفظ يحتاج كلمة مرور الإدارة: كل حفظ يرفق "إثبات" مشتق منها، و Firebase يرفض أي حفظ بدونه.
 // كلمة المرور نفسها ما تنحفظ في كود الموقع.
-import CONFIG from './config.js?v=202612122328';
-import { app as fbApp, sdk } from './fb.js?v=202612122328';
+import CONFIG from './config.js?v=202612130014';
+import { app as fbApp, sdk } from './fb.js?v=202612130014';
 
 export const LIVE = true;
 const KEY = 'talq_admin_k';
@@ -150,4 +150,40 @@ export async function uploadImage(file, maxW = 1000) {
   catch (e) { if (denied(e)) { logout(); throw new Error('كلمة مرور الإدارة غلط. ادخل من جديد'); } throw new Error('تعذّر رفع الصورة'); }
   imgCache.set(id, out);
   return 'fs:' + id;
+}
+
+// ── proofs & invitations ─────────────────────────────────
+// كتابة محمية: يرفق "إثبات" مشتق من كلمة المرور، و Firebase يرفض الكتابة بدونه
+export async function withProof(k, fn) {
+  if (!k) throw new Error('سجّل دخولك أول');
+  const { F, db } = await fs();
+  const [op, ref, body] = gate(F, db, k);
+  const b = F.writeBatch(db);
+  b.set(ref, body);
+  fn(F, db, b, op);
+  try { await b.commit(); }
+  catch (e) { if (denied(e)) throw new Error('ما عندك صلاحية. ادخل باسمك وكلمة المرور من جديد'); throw new Error('تأكد من النت وحاول مرة ثانية'); }
+}
+export const firestore = fs;
+
+// رمز الدعوة: ما يقدر يطلّعه إلا اللي يعرف كلمة مرور الإدارة
+export async function inviteCode(id) { return (await sha(needKey() + ':inv:' + id)).slice(0, 24); }
+export async function addInvite(name) {
+  const k = needKey(), id = rid(), code = await inviteCode(id);
+  await withProof(k, (F, db, b, op) => b.set(F.doc(db, 'invites', code), { name, on: true, op, at: Date.now() }));
+  await commit(d => { (d.invites = d.invites || []).push({ id, name, at: Date.now() }); }, 'دعوة: ' + name);
+  return code;
+}
+export async function removeInvite(id) {
+  const k = needKey(), inv = (data.invites || []).find(x => x.id === id); if (!inv) return;
+  const code = await inviteCode(id);
+  await withProof(k, (F, db, b, op) => b.set(F.doc(db, 'invites', code), { name: inv.name, on: false, op, at: Date.now() }));
+  await commit(d => { d.invites = (d.invites || []).filter(x => x.id !== id); }, 'إلغاء دعوة: ' + inv.name);
+}
+export async function readInvite(code) {
+  if (!/^[0-9a-f]{24}$/.test(code || '')) return null;
+  const r = await fetch(`${REST}/invites/${code}?key=${FB.apiKey}`);
+  if (!r.ok) return null;
+  const f = (await r.json()).fields || {};
+  return f.on?.booleanValue ? { name: f.name?.stringValue || '' } : null;
 }

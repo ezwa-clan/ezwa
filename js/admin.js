@@ -1,9 +1,9 @@
 // لوحة الإدارة — فهد وفيصل فقط
-import CONFIG from './config.js?v=202612122328';
-import * as store from './store.js?v=202612122328';
-import { $, $$, esc, toast, TIER, sortMembers, checkPass, isAuthed, markAuthed, saveRoomKey } from './app.js?v=202612122328';
-import * as daily from './daily.js?v=202612122328';
-import * as apps from './apps.js?v=202612122328';
+import CONFIG from './config.js?v=202612130014';
+import * as store from './store.js?v=202612130014';
+import { $, $$, esc, toast, TIER, sortMembers, checkPass, isAuthed, markAuthed, saveRoomKey } from './app.js?v=202612130014';
+import * as daily from './daily.js?v=202612130014';
+import * as apps from './apps.js?v=202612130014';
 
 const root = () => $('#adminRoot');
 let tab = 'meet';
@@ -102,7 +102,24 @@ function drawMeet() {
       </div>
       <button class="btn btn--gold btn--sm" id="saveN">حفظ الموعد</button>
       ${nx.at ? `<button class="btn btn--ghost btn--sm" id="clrN">إلغاء الموعد</button>` : ''}
+    </div>
+    <div class="adm__card"><h4>المدعوون بالاسم</h4>
+      <p class="adm__p" style="margin-bottom:14px">أي أحد يدخل المجلس يطلع باسم «ضيف» وما يقدر يكتب اسمه. إذا تبي أحد يطلع باسمه، أضفه هنا وأرسل له رابطه الخاص.</p>
+      <div class="adm__row"><div class="fld"><label>الاسم</label><input id="invN" maxlength="20" placeholder="مثال: أسامة"></div></div>
+      <button class="btn btn--gold btn--sm" id="invAdd">إضافة وإنشاء رابط</button>
+      <div id="invList" style="margin-top:14px">${(d.invites || []).map(v => `<div class="adm__item"><div class="grow"><b>${esc(v.name)}</b></div>
+        <button class="btn btn--ghost btn--sm" data-ivc="${esc(v.id)}">نسخ الرابط</button>
+        <button class="btn btn--ghost btn--sm" data-ivw="${esc(v.id)}">واتساب</button>
+        <button class="btn btn--ghost btn--sm" data-ivd="${esc(v.id)}" style="color:#fca5a5">إلغاء</button></div>`).join('') || '<p class="adm__p" style="margin:0">ما فيه مدعوين للحين.</p>'}</div>
     </div>`;
+  const invLink = async id => `${location.origin}${location.pathname}?i=${await store.inviteCode(id)}#majlis`;
+  $('#invAdd').onclick = async () => {
+    const n = $('#invN').value.replace(/\s+/g, ' ').trim().slice(0, 20); if (!n) return toast('اكتب الاسم');
+    if (await busy(() => store.addInvite(n), 'تمت الإضافة')) drawMeet();
+  };
+  $$('[data-ivc]').forEach(b => b.onclick = async () => { const l = await invLink(b.dataset.ivc); try { await navigator.clipboard.writeText(l); toast('انسخ الرابط ✓ أرسله له بس'); } catch (e) { prompt('انسخ الرابط:', l); } });
+  $$('[data-ivw]').forEach(b => b.onclick = async () => { const v = (store.getData().invites || []).find(x => x.id === b.dataset.ivw); const l = await invLink(b.dataset.ivw); open('https://wa.me/?text=' + encodeURIComponent(`حيّاك يا ${v?.name || ''} في مجلس طلق 🎙️\nرابطك الخاص (لا ترسله لأحد):\n${l}`), '_blank', 'noopener'); });
+  $$('[data-ivd]').forEach(b => b.onclick = async () => { if (!confirm('إلغاء الدعوة؟ رابطه ما بيشتغل بعدها.')) return; if (await busy(() => store.removeInvite(b.dataset.ivd), 'تم الإلغاء')) drawMeet(); });
   const by = adminName();
   $('#startM') && ($('#startM').onclick = async () => {
     const title = $('#mt').value.trim() || 'اجتماع المجلس', note = $('#mn').value.trim();

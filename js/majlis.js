@@ -4,9 +4,9 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import * as A from './app.js?v=202612122328';
-import * as store from './store.js?v=202612122328';
-import { app as fbApp, sdk } from './fb.js?v=202612122328';
+import * as A from './app.js?v=202612130014';
+import * as store from './store.js?v=202612130014';
+import { app as fbApp, sdk } from './fb.js?v=202612130014';
 
 const { $, esc, toast } = A;
 const ICE = [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302', 'stun:stun2.l.google.com:19302'] }];
@@ -21,9 +21,11 @@ export async function openMajlis() {
   if (!m.active) { await store.refresh(); m = store.getData()?.meeting || {}; }
   if (!m.active) return toast('ما فيه مجلس منعقد الحين');
   if (S) return;
-  const me = whoAmI();
-  const ready = !!me;
-  const gname = localStorage.getItem('talq_guest_name') || '';
+  // الهوية: مؤسس (بكلمة المرور)، أو مدعو باسمه من الإدارة، أو ضيف بدون اسم. ما أحد يكتب اسمه.
+  let me = whoAmI(), inv = null;
+  const code = localStorage.getItem('talq_inv') || '';
+  if (!me && code) { try { const v = await store.readInvite(code); if (v?.name) { inv = code; me = 'g~' + v.name; } } catch (e) {} }
+  if (!me) me = 'x~' + Math.random().toString(36).slice(2, 8).padEnd(6, '0');
 
   const el = document.createElement('div');
   el.className = 'mj'; el.id = 'majlis';
@@ -44,32 +46,30 @@ export async function openMajlis() {
       <img src="assets/emblem.svg" alt="" width="64" height="64">
       <h2>صالة المجلس</h2>
       <p>${esc(m.title || 'المجلس منعقد')}${m.by ? ` · دعا له ${esc(m.by)}` : ''}</p>
-      ${ready ? `<div class="mj__wait">جاري الدخول…</div>` : `
-      <input type="text" id="mjName" class="who__in" placeholder="اكتب اسمك" maxlength="20" value="${esc(gname)}" autocomplete="nickname">`}
-      <button class="btn btn--primary btn--lg" id="mjEnter" ${ready ? 'hidden' : ''}>ادخل المجلس 🎙️</button>
+      <div class="mj__wait" id="mjWait">جاري الدخول…</div>
+      <button class="btn btn--primary btn--lg" id="mjEnter" hidden>ادخل المجلس 🎙️</button>
       <small>بيطلب منك المتصفح إذن المايك عشان يسمعونك.</small>
       <button class="btn btn--ghost btn--sm" id="mjBack">رجوع</button>
     </div></div>`;
   document.body.appendChild(el);
   document.documentElement.style.overflow = 'hidden';
 
-  S = { el, me, meetingId: m.id, startedAt: m.startedAt, muted: false, members: new Map(), peers: new Map(), pcs: new Map(), off: [], timers: [] };
+  S = { el, me, inv, meetingId: m.id, startedAt: m.startedAt, muted: false, members: new Map(), peers: new Map(), pcs: new Map(), off: [], timers: [] };
   S.view = buildScene(el.querySelector('.mj__cv'));
   seatMembers();
   S.timers.push(setInterval(tickTime, 1000)); tickTime();
 
   $('#mjBack').onclick = () => leave(true);
   $('#mjEnter').onclick = enter;
-  $('#mjName') && ($('#mjName').onkeydown = e => { if (e.key === 'Enter') enter(); });
   if (location.hash !== '#majlis') history.replaceState(null, '', '#majlis');
-  if (ready) enter();
+  enter();
 }
 
 // مين أنا: العضو المسجّل، أو الأدمن الداخل في لوحة الإدارة
 function whoAmI() {
   const id = A.me();
   if (A.LOGIN_IDS.includes(id)) return id;
-  if (!A.isAuthed()) return '';
+  if (!A.isAuthed() || !A.memberKey()) return '';
   const an = localStorage.getItem('ezwa_admin_name') || '';
   const m = an && store.getData().members.find(x => x.name === an && A.LOGIN_IDS.includes(x.id));
   return m ? m.id : '';
@@ -77,14 +77,7 @@ function whoAmI() {
 
 async function enter() {
   const btn = $('#mjEnter');
-  const nm = $('#mjName');
-  if (nm) {
-    const n = nm.value.replace(/\s+/g, ' ').trim().slice(0, 20);
-    if (!n) { nm.focus(); return toast('اكتب اسمك عشان يعرفونك'); }
-    localStorage.setItem('talq_guest_name', n);
-    S.me = 'g~' + n;
-  }
-  btn.disabled = true; btn.textContent = 'جاري الدخول…';
+  btn.hidden = true; $('#mjWait').hidden = false;
   S.ctx = new (window.AudioContext || window.webkitAudioContext)();
   try { await S.ctx.resume(); } catch (e) {}
   try {
@@ -95,7 +88,11 @@ async function enter() {
     toast('ما وصلنا للمايك، بتدخل تسمع بس. فعّل إذن المايك من إعدادات المتصفح', 7000);
   }
   try { await connect(); }
-  catch (e) { console.error(e); toast('⚠️ ما قدرنا ندخل المجلس، تأكد من النت وحاول مرة ثانية'); return leave(true); }
+  catch (e) {
+    console.error(e);
+    if (S.me.startsWith('g~') && /صلاحية|permission/i.test(e.message || e.code || '')) { localStorage.removeItem('talq_inv'); toast('⚠️ الدعوة انتهت. بتدخل كضيف', 6000); S.me = 'x~' + Math.random().toString(36).slice(2, 8).padEnd(6, '0'); S.inv = null; try { await connect(); } catch (e2) { toast('⚠️ ما قدرنا ندخل المجلس، تأكد من النت'); return leave(true); } }
+    else { toast('⚠️ ما قدرنا ندخل المجلس، تأكد من النت وحاول مرة ثانية'); $('#mjWait').hidden = true; $('#mjEnter').hidden = false; $('#mjEnter').textContent = 'حاول مرة ثانية'; return; }
+  }
   S.joined = true; refreshPresence();
   $('#mjGate').hidden = true; $('#mjBar').hidden = false;
   $('#mjMic').onclick = toggleMic; $('#mjLeave').onclick = () => leave(true);
@@ -108,12 +105,12 @@ async function connect() {
   const [fa, F] = await Promise.all([fbApp(), sdk('firestore')]);
   const db = F.getFirestore(fa);
   const room = (await sha('talq-room-open-v1:' + S.meetingId)).slice(0, 32) + '_' + S.meetingId;
-  const pid = (S.me.startsWith('g~') ? 'g' : S.me) + '-' + Math.random().toString(36).slice(2, 9);
+  const pid = (S.me.includes('~') ? 'g' : S.me) + '-' + Math.random().toString(36).slice(2, 9);
   const peersCol = F.collection(db, 'rooms', room, 'peers'), sigCol = F.collection(db, 'rooms', room, 'signals');
   const myDoc = F.doc(peersCol, pid);
   Object.assign(S, { F, pid, myDoc, sigCol });
-  await F.setDoc(myDoc, { member: S.me, at: Date.now(), muted: S.muted });
-  S.timers.push(setInterval(() => F.setDoc(myDoc, { member: S.me, at: Date.now(), muted: S.muted }).catch(() => {}), 10000));
+  await join();
+  S.timers.push(setInterval(beat, 10000));
   S.timers.push(setInterval(sweep, 8000));
   S.unload = () => { try { F.deleteDoc(myDoc); } catch (e) {} };
   addEventListener('pagehide', S.unload);
@@ -137,6 +134,18 @@ async function connect() {
       onSignal(s).catch(e => console.warn('signal', e));
     });
   }));
+}
+
+// تسجيل الحضور: Firebase يتأكد إن الاسم جاي من مؤسس أو من دعوة الإدارة، والباقي ضيوف بدون أسماء
+async function join() {
+  const base = { member: S.me, at: Date.now(), muted: S.muted };
+  if (A.LOGIN_IDS.includes(S.me)) return store.withProof(A.memberKey(), (F, db, b, op) => b.set(S.myDoc, { ...base, op }));
+  if (S.inv) return S.F.setDoc(S.myDoc, { ...base, inv: S.inv });
+  return S.F.setDoc(S.myDoc, base);
+}
+function beat() {
+  if (!S?.myDoc) return;
+  S.F.updateDoc(S.myDoc, { at: Date.now(), muted: S.muted }).catch(() => join().catch(() => {}));
 }
 
 const send = (to, type, data) => S.F.addDoc(S.sigCol, { from: S.pid, to, type, data: JSON.stringify(data), at: Date.now() }).catch(() => {});
@@ -209,7 +218,7 @@ function toggleMic() {
   if (!S.stream) return toast('المايك مو مفعّل. فعّل الإذن من إعدادات المتصفح وادخل من جديد');
   S.muted = !S.muted;
   S.stream.getAudioTracks().forEach(t => t.enabled = !S.muted);
-  S.F.setDoc(S.myDoc, { member: S.me, at: Date.now(), muted: S.muted }).catch(() => {});
+  beat();
   drawBar(); refreshPresence();
 }
 
@@ -225,7 +234,7 @@ function refreshPresence() {
   const here = new Map(S.joined ? [[S.me, { muted: S.muted }]] : []);
   S.peers.forEach(v => { if (v.member && (!here.has(v.member) || !v.muted)) here.set(v.member, { muted: !!v.muted }); });
   let moved = false;
-  here.forEach((v, id) => { if (!S.members.has(id) && id.startsWith('g~')) { addSeat(id, id.slice(2), null); moved = true; } });
+  here.forEach((v, id) => { if (!S.members.has(id) && id.includes('~')) { addSeat(id, guestName(id), null); moved = true; } });
   S.members.forEach((M, id) => { if (M.guest && !here.has(id)) { removeSeat(id); moved = true; } });
   if (moved) layout();
   S.members.forEach((M, id) => setPresent(id, here.has(id), here.get(id)?.muted));
@@ -274,7 +283,13 @@ function tickTime() {
 }
 
 // ── 3D hall ──────────────────────────────────────────────
-const nameOf = id => id.startsWith('g~') ? id.slice(2) : (store.getData().members.find(m => m.id === id) || {}).name || id;
+const nameOf = id => id.includes('~') ? guestName(id) : (store.getData().members.find(m => m.id === id) || {}).name || id;
+const guestNo = new Map();
+function guestName(id) {
+  if (id.startsWith('g~')) return id.slice(2);
+  if (!guestNo.has(id)) guestNo.set(id, guestNo.size + 1);
+  return 'ضيف ' + guestNo.get(id).toLocaleString('ar-SA');
+}
 async function sha(t) { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join(''); }
 
 function buildScene(canvas) {

@@ -1,7 +1,7 @@
 // تحدي اليوم: سؤال جديد كل يوم، بوقت محدود، والنتائج تنحفظ في Firebase (أو على الجهاز في وضع التجربة)
-import CONFIG from './config.js?v=202612122328';
-import { getData } from './store.js?v=202612122328';
-import { $, $$, esc, toast, me, meMember } from './app.js?v=202612122328';
+import CONFIG from './config.js?v=202612130014';
+import { getData, withProof } from './store.js?v=202612130014';
+import { $, $$, esc, toast, me, meMember, memberKey } from './app.js?v=202612130014';
 
 // ── الأيام (بتوقيت السعودية) ─────────────────────────────
 const TZ = 'Asia/Riyadh';
@@ -46,10 +46,13 @@ export async function submit(r) {
     if (all.some(x => x.day === r.day && x.member === r.member)) return 'exists';
     all.push(r); localStorage.setItem(LOCAL, JSON.stringify(all)); return 'ok';
   }
-  const res = await fetch(`${BASE()}/${COL}?documentId=${encodeURIComponent(r.day + '_' + r.member)}&key=${FB.apiKey}`,
-    { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ fields: toFields(r) }) });
-  if (res.status === 409) return 'exists';
-  if (!res.ok) throw new Error('ما قدرنا نحفظ النتيجة (' + res.status + ')');
+  const id = r.day + '_' + r.member;
+  const ex = await fetch(`${BASE()}/${COL}/${encodeURIComponent(id)}?key=${FB.apiKey}`);
+  if (ex.ok) return 'exists';
+  // الحفظ يحتاج إثبات العضو، فما أحد يقدر يزوّر نتيجة باسم غيره
+  await withProof(memberKey(), (F, db, b, op) => b.set(F.doc(db, COL, id), {
+    day: r.day, member: r.member, name: r.name, qid: r.qid, choice: r.choice, correct: r.correct, ms: Math.round(r.ms), at: new Date(r.at), op
+  }));
   return 'ok';
 }
 

@@ -1,5 +1,5 @@
 // Firebase مشترك (تطبيق واحد للموقع كله)
-import CONFIG from './config.js?v=202612120223';
+import CONFIG from './config.js?v=202612122328';
 
 const FB = CONFIG.firebase || {};
 const SDK = 'https://www.gstatic.com/firebasejs/10.12.2/';

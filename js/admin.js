@@ -1,9 +1,9 @@
 // لوحة الإدارة — فهد وفيصل فقط
-import CONFIG from './config.js?v=202612120223';
-import * as store from './store.js?v=202612120223';
-import { $, $$, esc, toast, TIER, sortMembers, checkPass, isAuthed, markAuthed, saveRoomKey } from './app.js?v=202612120223';
-import * as daily from './daily.js?v=202612120223';
-import * as apps from './apps.js?v=202612120223';
+import CONFIG from './config.js?v=202612122328';
+import * as store from './store.js?v=202612122328';
+import { $, $$, esc, toast, TIER, sortMembers, checkPass, isAuthed, markAuthed, saveRoomKey } from './app.js?v=202612122328';
+import * as daily from './daily.js?v=202612122328';
+import * as apps from './apps.js?v=202612122328';
 
 const root = () => $('#adminRoot');
 let tab = 'meet';
@@ -23,20 +23,19 @@ function close() {
   if (location.hash === '#admin') history.replaceState(null, '', location.pathname);
 }
 
-let tokenChecked = false;
 async function busy(fn, okMsg) {
   const b = document.createElement('div'); b.className = 'adm__busy'; b.innerHTML = '<span>جاري الحفظ…</span>';
   document.body.appendChild(b);
-  try { await fn(); if (okMsg) toast(okMsg + (store.LIVE ? ' — يظهر عند الكل خلال دقيقة تقريباً' : '')); return true; }
+  try { await fn(); if (okMsg) toast(okMsg + ' — ظهر عند الكل'); return true; }
   catch (e) { console.error(e); toast('⚠️ ' + (e.message || 'صار خطأ')); return false; }
   finally { b.remove(); }
 }
 
 // ── shell ────────────────────────────────────────────────
 function draw() {
-  const authed = isAuthed() && (store.LIVE ? !!store.getToken() && !!adminName() : !!adminName());
+  const authed = store.isAdmin() && !!adminName();
   if (!authed) return drawLogin();
-  const tabs = [['meet', '🔴', 'الاجتماع'], ['daily', '📊', 'التحدي اليومي'], ['apps', '📨', 'الطلبات'], ['members', '👥', 'الأعضاء'], ['stories', '🛣️', 'الوقفات'], ['shots', '📸', 'اللقطات'], ['settings', '⚙️', 'الربط']];
+  const tabs = [['meet', '🔴', 'الاجتماع'], ['daily', '📊', 'التحدي اليومي'], ['apps', '📨', 'الطلبات'], ['members', '👥', 'الأعضاء'], ['stories', '🛣️', 'الوقفات'], ['shots', '📸', 'اللقطات'], ['settings', '⚙️', 'الحساب']];
   root().innerHTML = `
   <div class="adm">
     <button class="icon-btn adm__close" data-x aria-label="إغلاق">✕</button>
@@ -45,16 +44,12 @@ function draw() {
       <div class="adm__who">هلا يا <b>${esc(adminName())}</b></div>
       ${tabs.map(([k, i, l]) => `<button class="adm__tab ${tab === k ? 'on' : ''}" data-tab="${k}"><span>${i}</span>${l}</button>`).join('')}
       <div class="adm__spacer"></div>
-      <div class="adm__mode">${store.LIVE ? `متصل بـ <b>${esc(CONFIG.owner)}/${esc(CONFIG.repo)}</b><br>التعديلات تظهر عند الكل.` : `<b>وضع التجربة</b><br>التعديلات تنحفظ على هذا الجهاز فقط لين نربط الموقع بـ GitHub.`}</div>
+      <div class="adm__mode">التعديلات تظهر عند الكل على طول.</div>
     </aside>
     <section class="adm__main" id="admMain"></section>
   </div>`;
   $$('[data-tab]', root()).forEach(b => b.onclick = () => { tab = b.dataset.tab; editing = null; draw(); });
   $('[data-x]', root()).onclick = close;
-  if (store.LIVE && !tokenChecked) {
-    tokenChecked = true;
-    store.verifyToken(store.getToken()).then(v => { if (!v.ok) { store.setToken(''); toast('⚠️ ' + v.reason, 9000); draw(); } }).catch(() => { tokenChecked = false; });
-  }
   ({ meet: drawMeet, daily: drawDaily, apps: drawApps, members: drawMembers, stories: drawStories, shots: drawShots, settings: drawSettings })[tab]();
 }
 
@@ -64,31 +59,18 @@ function drawLogin() {
   <div class="adm"><button class="icon-btn adm__close" data-x>✕</button>
     <section class="adm__main"><div class="adm__login">
       <div class="adm__h">دخول الإدارة</div>
-      ${store.LIVE ? `
-        <p class="adm__p">هذي اللوحة لفهد وفيصل فقط. تحتاج "مفتاح" من GitHub مرة وحدة على جهازك:</p>
-        <ol class="adm__steps">
-          <li>افتح <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">صفحة إنشاء مفتاح في GitHub</a>.</li>
-          <li>في <b>Repository access</b> اختر <b>Only select repositories</b> ثم اختر <b>${esc(CONFIG.repo)}</b>.</li>
-          <li>في <b>Permissions</b> → <b>Contents</b> اختر <b>Read and write</b>.</li>
-          <li>اضغط <b>Generate token</b> وانسخ المفتاح والصقه هنا.</li>
-        </ol>
-        <div class="fld"><label>المفتاح</label><input id="tk" class="ltr" type="password" placeholder="github_pat_…" autocomplete="off"></div>`
-      : `<p class="adm__p">الموقع للحين في <b style="color:var(--gold)">وضع التجربة</b>: جرّب كل شي، والتعديلات تنحفظ على هذا الجهاز فقط. بعد ما نرفعه على GitHub تصير التعديلات للكل.</p>`}
+      <p class="adm__p">هذي اللوحة لفهد وفيصل. اختر اسمك وحط كلمة المرور.</p>
       <div class="fld"><label>مين أنت؟</label><select id="an">${names}</select></div>
-      <div class="fld"><label>كلمة مرور الأعضاء</label><input id="apw" type="password" autocomplete="current-password"></div>
+      <div class="fld"><label>كلمة المرور</label><input id="apw" type="password" autocomplete="current-password"></div>
       <button class="btn btn--gold" id="go">دخول</button>
-      <p class="adm__p" style="margin-top:16px;font-size:13px">المفتاح ينحفظ في متصفحك فقط وما ينرسل لأي مكان غير GitHub.</p>
     </div></section></div>`;
   $('[data-x]', root()).onclick = close;
   $('#go').onclick = async () => {
-    const name = $('#an').value;
-    if (!(await checkPass($('#apw').value))) { $('#apw').value = ''; return toast('كلمة المرور غلط'); }
-    markAuthed(); await saveRoomKey($('#apw').value);
-    if (store.LIVE) {
-      const t = $('#tk').value.trim(); if (!t) return toast('الصق المفتاح أول');
-      const ok = await busy(async () => { const v = await store.verifyToken(t); if (!v.ok) throw new Error(v.reason); store.setToken(t); });
-      if (!ok) return;
-    }
+    const name = $('#an').value, pw = $('#apw').value;
+    let ok = false;
+    if (!(await busy(async () => { ok = await store.login(pw); }))) return;
+    if (!ok) { $('#apw').value = ''; return toast('كلمة المرور غلط'); }
+    if (await checkPass(pw)) { markAuthed(); await saveRoomKey(pw); }
     localStorage.setItem(ADMIN_NAME_KEY, name);
     toast('حيّاك يا ' + name.split(' ')[0]);
     draw();
@@ -502,13 +484,8 @@ function drawShots() {
 // ── settings ─────────────────────────────────────────────
 function drawSettings() {
   $('#admMain').innerHTML = `
-    <div class="adm__h">الربط</div>
-    ${store.LIVE ? `
-      <div class="adm__card"><h4>متصل ✓</h4><p class="adm__p">المستودع: <b class="ltr">${esc(CONFIG.owner)}/${esc(CONFIG.repo)}</b><br>كل تعديل ينحفظ في GitHub ويظهر عند الكل خلال دقيقة تقريباً.</p>
-      <button class="btn btn--ghost btn--sm" id="logout">تسجيل خروج من هذا الجهاز</button></div>`
-    : `<div class="adm__card"><h4>وضع التجربة</h4><p class="adm__p">التعديلات حالياً محفوظة على هذا المتصفح فقط. بعد رفع الموقع على GitHub وتعبئة ملف <b>js/config.js</b> تصير التعديلات للكل.</p>
-      <button class="btn btn--ghost btn--sm" id="reset">مسح تعديلات التجربة</button>
-      <button class="btn btn--ghost btn--sm" id="logout">خروج</button></div>`}`;
-  $('#logout').onclick = () => { store.setToken(''); localStorage.removeItem(ADMIN_NAME_KEY); close(); toast('تم تسجيل الخروج'); };
-  $('#reset') && ($('#reset').onclick = () => { if (confirm('مسح كل تعديلات التجربة والرجوع للأصل؟')) { store.resetDemo(); location.reload(); } });
+    <div class="adm__h">الحساب</div>
+    <div class="adm__card"><h4>داخل كـ ${esc(adminName())} ✓</h4><p class="adm__p">الدخول بكلمة المرور بس، وكل تعديل ينحفظ ويظهر عند الكل على طول.</p>
+      <button class="btn btn--ghost btn--sm" id="logout">تسجيل خروج من هذا الجهاز</button></div>`;
+  $('#logout').onclick = () => { store.logout(); localStorage.removeItem(ADMIN_NAME_KEY); localStorage.removeItem('ezwa_admin_token'); close(); toast('تم تسجيل الخروج'); };
 }

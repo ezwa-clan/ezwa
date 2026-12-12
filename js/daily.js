@@ -1,7 +1,7 @@
 // تحدي اليوم: سؤال جديد كل يوم، بوقت محدود، والنتائج تنحفظ في Firebase (أو على الجهاز في وضع التجربة)
-import CONFIG from './config.js?v=202612120223';
-import { getData } from './store.js?v=202612120223';
-import { $, $$, esc, toast, me, meMember } from './app.js?v=202612120223';
+import CONFIG from './config.js?v=202612122328';
+import { getData } from './store.js?v=202612122328';
+import { $, $$, esc, toast, me, meMember } from './app.js?v=202612122328';
 
 // ── الأيام (بتوقيت السعودية) ─────────────────────────────
 const TZ = 'Asia/Riyadh';

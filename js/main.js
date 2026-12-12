@@ -1,8 +1,8 @@
-import * as store from './store.js?v=202612120223';
-import * as A from './app.js?v=202612120223';
-import { openAdmin } from './admin.js?v=202612120223';
-import CONFIG from './config.js?v=202612120223';
-import { initDaily, dayOf } from './daily.js?v=202612120223';
+import * as store from './store.js?v=202612122328';
+import * as A from './app.js?v=202612122328';
+import { openAdmin } from './admin.js?v=202612122328';
+import CONFIG from './config.js?v=202612122328';
+import { initDaily, dayOf } from './daily.js?v=202612122328';
 
 const { $, $$ } = A;
 
@@ -15,7 +15,7 @@ const { $, $$ } = A;
   bindUI();
 
   // 3D emblem — loaded after the page is ready, never blocks it
-  import('./scene.js?v=202612120223').then(m => m.initEmblem($('#emblem3d'))).catch(() => {
+  import('./scene.js?v=202612122328').then(m => m.initEmblem($('#emblem3d'))).catch(() => {
     $('#emblem3d').hidden = true; $('.hero__fallback').hidden = false;
   });
 
@@ -25,7 +25,8 @@ const { $, $$ } = A;
     if (k !== key) { const dk = JSON.stringify(d.daily); key = k; A.renderAll(); if (dk !== dailyKey) { dailyKey = dk; if (!localStorage.getItem('talq_daily_start_' + dayOf())) initDaily(); } }
     A.checkMeeting(d);
   });
-  setInterval(store.refresh, (CONFIG.pollSeconds || 20) * 1000);
+  setInterval(store.refresh, 120000);
+  let imgT = 0; document.addEventListener('talq-img', () => { clearTimeout(imgT); imgT = setTimeout(() => A.renderAll(), 100); });
   document.addEventListener('visibilitychange', () => { if (!document.hidden) store.refresh(); });
 
   setTimeout(() => A.askWho(), 1200);
@@ -33,7 +34,7 @@ const { $, $$ } = A;
   if (location.hash === '#majlis') setTimeout(openMajlis, 1400);
 })();
 
-const openMajlis = () => import('./majlis.js?v=202612120223').then(m => m.openMajlis()).catch(e => { console.error(e); A.toast('⚠️ ما قدرنا نفتح صالة المجلس'); });
+const openMajlis = () => import('./majlis.js?v=202612122328').then(m => m.openMajlis()).catch(e => { console.error(e); A.toast('⚠️ ما قدرنا نفتح صالة المجلس'); });
 const keyOf = d => JSON.stringify({ ...d, meeting: 0, nextMeeting: 0 });
 
 function bindUI() {
